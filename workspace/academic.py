@@ -92,6 +92,7 @@ def analyze_pages(
                 "Evaluate the purpose first, then only the selected pages. "
                 "Return a JSON object with status, reason, and findings. "
                 "Use out_of_scope if the purpose is outside scope or needs clarification. "
+                "Use unrelated when the selected material clearly cannot contribute to the purpose. "
                 "Use insufficient_evidence when the link or evidence cannot be established "
                 "from this selection, such as a cover page or an incomplete section. "
                 "Do not infer the relevance of unseen pages. "
@@ -104,7 +105,7 @@ def analyze_pages(
         ),
         ChatMessage(
             user="user",
-            content=json.dump(
+            content=json.dumps(
                 {"purpose": purpose, "pages": text_by_page}, ensure_ascii=False
             )
         )
@@ -117,7 +118,7 @@ def analyze_pages(
 
     for finding in result.findings:
         quote = " ".join(finding.quote.split())
-        page_text = " ".join(text_by_page.get(finding.page))
+        page_text = " ".join(text_by_page.get(finding.page).split())
 
         if not quote or quote not in page_text:
             raise ValueError("The model cited an excerpt that could not be verified.")

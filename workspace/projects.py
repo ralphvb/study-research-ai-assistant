@@ -54,7 +54,7 @@ class ProjectStore:
 
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS document_reviews (
-                    document_id INTEGER PRIMARY KEY REFERENCES project_documents(id),
+                    document_id INTEGER PRIMARY KEY REFERENCES projects_documents(id),
                     decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
                     result_json TEXT NOT NULL
                 )
