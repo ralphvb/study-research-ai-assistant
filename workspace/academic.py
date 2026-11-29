@@ -104,7 +104,7 @@ def analyze_pages(
             ),
         ),
         ChatMessage(
-            user="user",
+            role="user",
             content=json.dumps(
                 {"purpose": purpose, "pages": text_by_page}, ensure_ascii=False
             )
@@ -118,7 +118,7 @@ def analyze_pages(
 
     for finding in result.findings:
         quote = " ".join(finding.quote.split())
-        page_text = " ".join(text_by_page.get(finding.page).split())
+        page_text = " ".join(text_by_page.get(finding.page, "").split())
 
         if not quote or quote not in page_text:
             raise ValueError("The model cited an excerpt that could not be verified.")

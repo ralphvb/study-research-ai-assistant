@@ -213,11 +213,11 @@ def render_academic_analysis(
             return
         except (APIConnectionError, APIStatusError, OSError, KeyError, TypeError):
             st.error("Could not analyze the pages with the selected provider.")
-    else:
-        if result.status == "supported":
-            st.session_state[draft_key] = (uuid4().hex, result)
         else:
-            st.warning(f"{result.status}: {result.reason}")
+            if result.status == "supported":
+                st.session_state[draft_key] = (uuid4().hex, result)
+            else:
+                st.warning(f"{result.status}: {result.reason}")
 
     draft_entry = st.session_state.get(draft_key)
     if draft_entry is not None:
