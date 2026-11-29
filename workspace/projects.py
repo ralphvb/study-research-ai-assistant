@@ -35,27 +35,30 @@ class ProjectStore:
         database.parent.mkdir(parents=True, exist_ok=True)
 
         with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute(
-                """
+            connection.execute("""
                 CREATE TABLE IF NOT EXISTS projects (
                     id INTEGER PRIMARY KEY,
                     name TEXT NOT NULL,
                     purpose TEXT NOT NULL
                 )
-                """
-            )
+                """)
 
-            connection.execute(
-                """
+            connection.execute("""
                 CREATE TABLE IF NOT EXISTS projects_documents (
                     id INTEGER PRIMARY KEY,
                     project_id INTEGER NOT NULL REFERENCES projects(id),
                     name TEXT NOT NULL,
                     relative_path TEXT NOT NULL UNIQUE
                 )
-                """
-            )
+                """)
 
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS document_reviews (
+                    document_id INTEGER PRIMARY KEY REFERENCES project_documents(id),
+                    decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
+                    result_json TEXT NOT NULL
+                )
+                """)
 
     def create(self, name: str, purpose: str) -> int:
         """Save a project with a nonempty name and purpose and return its ID."""
@@ -71,7 +74,6 @@ class ProjectStore:
             )
             return cursor.lastrowid
 
-
     def list_projects(self) -> list[Project]:
         """Return saved projects in order of creation, newest first."""
         with closing(sqlite3.connect(self.database)) as connection:
@@ -80,7 +82,6 @@ class ProjectStore:
             ).fetchall()
 
         return [Project(*row) for row in rows]
-
 
     def save_documents(self, project_id: int, name: str, content: bytes) -> bool:
         """Save a validated PDF once per project and return whether it was added."""
@@ -96,7 +97,7 @@ class ProjectStore:
                 VALUES(?, ?, ?)
                 ON CONFLICT(relative_path) DO NOTHING
                 """,
-                (project_id, name, relative_path)
+                (project_id, name, relative_path),
             )
 
             if cursor.rowcount == 0:
@@ -114,7 +115,6 @@ class ProjectStore:
 
         return True
 
-
     def list_documents(self, project_id: int) -> list[SavedDocument]:
         """Return the selected project's saved PDFs, newest first."""
         with closing(sqlite3.connect(self.database)) as connection:
@@ -130,8 +130,29 @@ class ProjectStore:
 
         return [SavedDocument(*row) for row in rows]
 
-
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""
         return (self.database.parent / document.relative_path).read_bytes()
 
+    def save_review(self, document_id: int, decision: str, result_json: str) -> None:
+        """Save or replace the latest explicit review for one saved document."""
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                """
+                INSERT INTO document_reviews (document_id, decision, result_json)
+                VALUES(?, ?, ?)
+                ON CONFLICT(document_id) DO UPDATE SET
+                    decision = excluded.decision,
+                    result_json = excluded.result_json
+            """,
+                (document_id, decision, result_json),
+            )
+
+    def get_review(self, document_id: int) -> tuple[str, str] | None:
+        """Read the latest decision and serialized result for a document."""
+        with closing(sqlite3.connect(self.database)) as connection:
+            return connection.execute(
+                "SELECT decision, result_json FROM document_reviews WHERE document_id = ?",
+                (document_id,),
+            ).fetchone()
