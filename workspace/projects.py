@@ -149,6 +149,48 @@ class ProjectStore:
                 (document_id, decision, result_json),
             )
 
+    def delete_document(self, project_id: int, document: SavedDocument) -> bool:
+        """Remove a project's PDF and review and report whether file cleanup succeded."""
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                """
+                SELECT relative_path
+                FROM projects_documents
+                WHERE id = ? AND project_id = ? and relative_path = ?
+                """,
+                (document.id, project_id, document.relative_path),
+            ).fetchone()
+
+            if row is None:
+                raise ValueError("This PDF is no longer in the selected project.")
+
+            connection.execute(
+                "DELETE FROM document_reviews WHERE document_id = ?", (document.id)
+            )
+
+            connection.execute(
+                "DELETE FROM projects_documents WHERE id = ?", (document.id)
+            )
+
+            relative_path = row[0]
+            try:
+                with closing(sqlite3.connect(self.database)) as connection, connection:
+                    # Prevent another upload from replacing the file during cleanup.
+                    connection.execute("BEGIN IMMEDIATE")
+                    registered = connection.execute(
+                        "SELECT 1 FROM projects_documents WHERE relative_path = ?",
+                        (relative_path,),
+                    ).fetchone()
+
+                    if registered is None:
+                        (self.database.parent / relative_path).unlink(missing_ok=True)
+            except (OSError, sqlite3.Error):
+                return False
+
+            return True
+
     def get_review(self, document_id: int) -> tuple[str, str] | None:
         """Read the latest decision and serialized result for a document."""
         with closing(sqlite3.connect(self.database)) as connection:
