@@ -167,11 +167,13 @@ class ProjectStore:
                 raise ValueError("This PDF is no longer in the selected project.")
 
             connection.execute(
-                "DELETE FROM document_reviews WHERE document_id = ?", (document.id)
+                "DELETE FROM document_reviews WHERE document_id = ?",
+                (document.id,),
             )
 
             connection.execute(
-                "DELETE FROM projects_documents WHERE id = ?", (document.id)
+                "DELETE FROM projects_documents WHERE id = ?",
+                (document.id,),
             )
 
         relative_path = row[0]
