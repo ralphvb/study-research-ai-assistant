@@ -197,8 +197,8 @@ uv sync --locked
 uv run --locked streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
 
-Open [127.0.0.1:8501](http://127.0.0.1:8501) and run the same test with
-each configured provider.
+Open [127.0.0.1:8501](http://127.0.0.1:8501), select **Test models** under
+**Section**, and run the same test with each configured provider.
 
 1. Select **Ollama (local)** and click **Probar modelo**.
 2. Select **OpenAI (cloud)** and click **Probar modelo** again.
@@ -223,6 +223,80 @@ These figures come from one run per provider. Local latency can vary with
 the computer and the number of tokens generated. Verification of the final
 commit on the personal computer is pending.
 
+## Research workspace
+
+Start Streamlit as shown above and select **Workspace** under **Section**.
+
+### Create a project
+
+1. Choose Ollama or OpenAI under **Validation Provider**.
+2. Enter a **Project name** and a **Study or research purpose**.
+3. Click **Create project**. The selected provider evaluates the purpose,
+   and the app saves the project if the provider classifies it as academic.
+
+You can start a project without a PDF. Describe a concrete learning or
+research goal, such as checking whether a research proposal's methodology
+addresses its stated objective.
+
+### Add and reopen a PDF
+
+1. Select a project under **Project**.
+2. Under **Project document**, choose **Upload a PDF** and select a file
+   with extractable text. Use **PDF page** to preview a page.
+3. Click **Save documents**. To reopen the saved PDF, select it by name
+   under **Project document**, including after restarting Streamlit.
+
+Uploading, previewing, and saving a PDF happen locally. A PDF with no
+extractable text or with encryption is rejected by the reader.
+
+### Analyze pages and review the findings
+
+1. Open a saved PDF and choose **Pages to analyze**.
+2. Select an **Analysis provider** and click **Analyze selected page**.
+   The app sends the project purpose and the text of the selected pages
+   to that provider. Choosing OpenAI sends those inputs to the cloud.
+3. If the pages support the purpose, the app displays a draft with
+   interpretations, excerpts, and PDF page numbers. The app checks that
+   each quoted excerpt appears on the cited page in the selection.
+   Review whether the excerpt also supports the interpretation.
+4. Edit the interpretation if needed, then click **Approve review** or
+   **Reject draft**. The workspace keeps the latest saved decision per
+   PDF. When you reopen the PDF, an approved review displays the saved
+   interpretation and its citation.
+
+The relevance check runs for each analysis request, using the selected
+pages and the project purpose. If the provider reports that the material
+is unrelated, the evidence is insufficient, or the purpose is outside the
+academic scope, the app displays a warning and skips draft creation.
+
+### Delete a saved PDF
+
+Select the saved file under **Project document**, expand **Delete PDF**,
+confirm the file name and the deletion of its saved review, and click
+**Delete PDF**. This removes the selected document and its review from
+the project and attempts to delete the local PDF copy. The app displays a
+warning if it cannot confirm that the local copy was deleted.
+
+### Local storage
+
+The app stores project records, document links, and review decisions in
+`.workspace/projects.sqlite3`. PDF copies are stored under
+`.workspace/documents/`. Git ignores `.workspace/`, so each checkout has
+its own projects, saved PDFs, and reviews.
+
+### Phase 3 verification
+
+A project with an academic purpose was created without a PDF. A saved PDF
+was reopened after restarting Streamlit, and OpenAI analyzed page 1 of a
+thesis proposal and produced a draft with a cited excerpt. Approving the
+draft displayed the saved review. A separate test confirmed that an
+edited review could be recovered in a new process with its original
+citation.
+
+A recommendation letter produced a warning and no draft. The provider
+returned `out_of_scope` for that test, where `unrelated` was expected.
+The **Delete PDF** action was also verified.
+
 ## Project status
 
 - **Phase 0 — Project setup.** Reproducible Python 3.12 environment managed
@@ -233,3 +307,7 @@ commit on the personal computer is pending.
 - **Phase 2 — Provider selection.** Streamlit can test the same prompt
   with local Ollama or the OpenAI Responses API and display the model,
   latency, and token usage returned by the selected provider.
+- **Phase 3 — Research workspace.** Create projects with an academic
+  purpose, save and reopen local PDFs, analyze selected pages with
+  citations, and save human review decisions. Delete saved PDFs from
+  the Streamlit workspace.
