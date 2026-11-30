@@ -119,18 +119,15 @@ def render_project_documents(store: ProjectStore, project: Project) -> None:
     if deletion is not None:
         st.session_state[selector_key] = "upload"
 
-        if deletion is not None:
-            st.session_state[selector_key] = "upload"
-
-            if deletion:
-                st.success("PDF deleted from the project.")
-            else:
-                st.warning(
-                    "PDF removed from the project, but its local copy could not be deleted."
-                )
+        if deletion:
+            st.success("PDF deleted from the project.")
+        else:
+            st.warning(
+                "PDF removed from the project, but its local copy could not be deleted."
+            )
 
     if st.session_state.pop(f"pdf_saved_{project_id}", False):
-        st.success("PDF saved. reopen it from Project document.")
+        st.success("PDF saved. Reopen it from Project document.")
 
     try:
         documents = {

@@ -174,22 +174,22 @@ class ProjectStore:
                 "DELETE FROM projects_documents WHERE id = ?", (document.id)
             )
 
-            relative_path = row[0]
-            try:
-                with closing(sqlite3.connect(self.database)) as connection, connection:
-                    # Prevent another upload from replacing the file during cleanup.
-                    connection.execute("BEGIN IMMEDIATE")
-                    registered = connection.execute(
-                        "SELECT 1 FROM projects_documents WHERE relative_path = ?",
-                        (relative_path,),
-                    ).fetchone()
+        relative_path = row[0]
+        try:
+            with closing(sqlite3.connect(self.database)) as connection, connection:
+                # Prevent another upload from replacing the file during cleanup.
+                connection.execute("BEGIN IMMEDIATE")
+                registered = connection.execute(
+                    "SELECT 1 FROM projects_documents WHERE relative_path = ?",
+                    (relative_path,),
+                ).fetchone()
 
-                    if registered is None:
-                        (self.database.parent / relative_path).unlink(missing_ok=True)
-            except (OSError, sqlite3.Error):
-                return False
+                if registered is None:
+                    (self.database.parent / relative_path).unlink(missing_ok=True)
+        except (OSError, sqlite3.Error):
+            return False
 
-            return True
+        return True
 
     def get_review(self, document_id: int) -> tuple[str, str] | None:
         """Read the latest decision and serialized result for a document."""
