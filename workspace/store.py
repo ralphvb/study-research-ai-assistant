@@ -7,6 +7,7 @@ from pathlib import Path
 
 from workspace.document import SavedDocument
 from workspace.project import Project
+from workspace.storage.database import DatabaseStore
 from workspace.storage.files import FileStore
 
 
@@ -14,59 +15,26 @@ class ProjectStore:
     """Create the local directory from a SQLite database on disk."""
 
     def __init__(self, database: Path) -> None:
-        """Create the local directory and initialize the projects table."""
+        """Initialize database and file storage for the workspace."""
         self.database = database
         self.files = FileStore(database.parent)
-        database.parent.mkdir(parents=True, exist_ok=True)
-
-        with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute("""
-                CREATE TABLE IF NOT EXISTS projects (
-                    id INTEGER PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    purpose TEXT NOT NULL
-                )
-                """)
-
-            connection.execute("""
-                CREATE TABLE IF NOT EXISTS projects_documents (
-                    id INTEGER PRIMARY KEY,
-                    project_id INTEGER NOT NULL REFERENCES projects(id),
-                    name TEXT NOT NULL,
-                    relative_path TEXT NOT NULL UNIQUE
-                )
-                """)
-
-            connection.execute("""
-                CREATE TABLE IF NOT EXISTS document_reviews (
-                    document_id INTEGER PRIMARY KEY REFERENCES projects_documents(id),
-                    decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
-                    result_json TEXT NOT NULL
-                )
-                """)
+        self.records = DatabaseStore(database)
 
     def create(self, name: str, purpose: str) -> int:
-        """Save a project with a nonempty name and purpose and return its ID."""
-        name = name.strip()
-        purpose = purpose.strip()
-
-        if not name or not purpose:
-            raise ValueError("Enter a project name and a study o research purpose.")
-
-        with closing(sqlite3.connect(self.database)) as connection, connection:
-            cursor = connection.execute(
-                """INSERT INTO projects (name, purpose) VALUES (?,?)""", (name, purpose)
-            )
-            return cursor.lastrowid
+        """Save a project and return its ID."""
+        return self.records.list_projects()
 
     def list_projects(self) -> list[Project]:
-        """Return saved projects in order of creation, newest first."""
-        with closing(sqlite3.connect(self.database)) as connection:
-            rows = connection.execute(
-                "SELECT id, name, purpose FROM projects ORDER BY id DESC"
-            ).fetchall()
+        """Return saved projects, newest first."""
+        return self.records.list_projects()
 
-        return [Project(*row) for row in rows]
+    def save_review(self, document_id: int, decision: str, result_json: str) -> None:
+        """Save or replace the latest review for a document."""
+        self.records.save_review(document_id, decision, result_json)
+
+    def get_review(self, document_id: int) -> tuple[str, str] | None:
+        """Return the latest saved decision and serialized result."""
+        return self.records.get_review(document_id)
 
     def save_documents(self, project_id: int, name: str, content: bytes) -> bool:
         """Save a validated PDF once per project and return whether it was added."""
@@ -109,21 +77,6 @@ class ProjectStore:
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""
         return self.files.read(document.relative_path)
-
-    def save_review(self, document_id: int, decision: str, result_json: str) -> None:
-        """Save or replace the latest explicit review for one saved document."""
-        with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute(
-                """
-                INSERT INTO document_reviews (document_id, decision, result_json)
-                VALUES(?, ?, ?)
-                ON CONFLICT(document_id) DO UPDATE SET
-                    decision = excluded.decision,
-                    result_json = excluded.result_json
-            """,
-                (document_id, decision, result_json),
-            )
 
     def delete_document(self, project_id: int, document: SavedDocument) -> bool:
         """Remove a project's PDF and review and report whether file cleanup succeded."""
@@ -168,11 +121,3 @@ class ProjectStore:
             return False
 
         return True
-
-    def get_review(self, document_id: int) -> tuple[str, str] | None:
-        """Read the latest decision and serialized result for a document."""
-        with closing(sqlite3.connect(self.database)) as connection:
-            return connection.execute(
-                "SELECT decision, result_json FROM document_reviews WHERE document_id = ?",
-                (document_id,),
-            ).fetchone()
