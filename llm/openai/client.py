@@ -50,14 +50,14 @@ class OpenAIClient:
 
         if response.status != "completed":
             raise llm_errors.ResponseError(
-                f"OpenAI resposne did not complete: {response.status}"
+                f"OpenAI response did not complete: {response.status}"
             )
 
         content = response.output_text.strip()
 
         if not content:
             raise llm_errors.ResponseError(
-                f"OpenAI response did not complete: {response.status}"
+                "OpenAI returned an empty response."
             )
 
         usage = response.usage

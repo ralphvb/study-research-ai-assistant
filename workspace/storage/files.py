@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 class FileStore:
     """Manage file contents relative to the workspace root."""
 
-    def __int__(self, root: Path) -> None:
+    def __init__(self, root: Path) -> None:
         """Set the root used to resolve stored relative paths."""
         self.root = root
 
