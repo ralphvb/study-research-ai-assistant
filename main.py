@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from llm.chat import ChatClient, ChatMessage
-from llm.ollama import OllamaClient
+from llm.ollama.client import OllamaClient
 from llm.settings import OllamaSettings
 
 
