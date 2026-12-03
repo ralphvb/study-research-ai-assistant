@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from llm import errors as llm_error
+from llm import errors as llm_errors
 from llm.chat import ChatClient
 from llm.ollama.client import OllamaClient
 from llm.ollama.settings import OllamaSettings
@@ -24,8 +24,8 @@ def create_client(provider: Provider) -> ChatClient:
         if provider == "openai":
             return OpenAIClient(OpenAISettings())
     except ValidationError as error:
-        raise llm_error.ConfigurationError(
+        raise llm_errors.ConfigurationError(
             f"Missing or invalid configuration for {provider}"
         ) from error
 
-    raise llm_error.ConfigurationError(f"Unsupported provider: {provider}")
+    raise llm_errors.ConfigurationError(f"Unsupported provider: {provider}")

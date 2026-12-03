@@ -343,6 +343,7 @@ def render_model_test() -> None:
             reply = client.chat([ChatMessage(role="user", content=QUESTION)])
     except llm_errors.ConfigurationError as error:
         st.error(str(error))
+        return
     except ValidationError:
         st.error(f"Revisa las credenciales para {provider}.")
         return

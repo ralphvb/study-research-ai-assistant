@@ -1,4 +1,4 @@
-"""Define provider-independent errors fro LLM configuration and requests."""
+"""Define provider-independent errors for LLM configuration and requests."""
 
 
 class LLMError(Exception):
