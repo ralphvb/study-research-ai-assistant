@@ -15,9 +15,9 @@ def create_client(provider: Provider) -> ChatClient:
     """Build a client after loading only its provider's settings."""
 
     if provider == "ollama":
-        return OllamaClient(OllamaSettings)
+        return OllamaClient(OllamaSettings())
 
     if provider == "openai":
-        return OpenAIClient(OpenAISettings)
+        return OpenAIClient(OpenAISettings())
 
     raise ValueError(f"Unsupported provider: {provider}")
