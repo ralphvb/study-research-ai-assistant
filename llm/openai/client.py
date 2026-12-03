@@ -6,7 +6,7 @@ from time import perf_counter
 from openai import OpenAI
 
 from llm.chat import ChatMessage, ChatResponse
-from llm.settings import OpenAISettings
+from llm.openai.settings import OpenAISettings
 
 
 class OpenAICLient:
