@@ -9,7 +9,7 @@ from llm.chat import ChatMessage, ChatResponse
 from llm.openai.settings import OpenAISettings
 
 
-class OpenAICLient:
+class OpenAIClient:
     """Send chat messages to the configured OpenAI model."""
 
     def __init__(self, settings: OpenAISettings) -> None:

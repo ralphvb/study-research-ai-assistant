@@ -10,10 +10,7 @@ from pydantic import ValidationError
 
 from documents.pdf import PdfPage, read_pdf_pages
 from llm.chat import ChatClient, ChatMessage
-from llm.ollama.client import OllamaClient
-from llm.ollama.settings import OllamaSettings
-from llm.openai.client import OpenAICLient
-from llm.openai.settings import OpenAISettings
+from llm.factory import Provider, create_client
 from workspace.academic import AnalysisResult, analyze_pages, assess_purpose
 from workspace.projects import Project, ProjectStore
 
@@ -28,10 +25,12 @@ QUESTION = (
 
 
 def build_client(provider: str) -> ChatClient:
-    """Load the settings for the selected model provider."""
-    if provider == "OpenAI (cloud)":
-        return OpenAICLient(OpenAISettings())
-    return OllamaClient(OllamaSettings())
+    """Translate a UI provider label and build the corresponding client."""
+    providers: dict[str, Provider] = {
+        "Ollama (local)": "ollama",
+        "OpenAI (cloud)": "openai",
+    }
+    return create_client(providers[provider])
 
 
 def create_academic_project(
@@ -331,10 +330,7 @@ def render_model_test() -> None:
     # Load only the selected provider's settings.
     client: ChatClient
     try:
-        if provider == "OpenAI (cloud)":
-            client = OpenAICLient(OpenAISettings())
-        else:
-            client = OllamaClient(OllamaSettings())
+        client = build_client(provider)
 
         with st.spinner(f"Esperando respuesta de {provider}"):
             reply = client.chat([ChatMessage(role="user", content=QUESTION)])
