@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from llm import errors as llm_error
 from llm.chat import ChatClient, ChatMessage
 from llm.ollama.client import OllamaClient
 from llm.ollama.settings import OllamaSettings
@@ -39,7 +40,7 @@ def run_chat(client: ChatClient) -> None:
 
         try:
             reply = client.chat([*history, user_message])
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (llm_error.LLMError, OSError, ValueError, KeyError, TypeError) as error:
             print(f"Error al consultar el modelo: {error}", file=sys.stderr)
             continue
 
