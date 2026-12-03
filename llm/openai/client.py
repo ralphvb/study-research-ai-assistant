@@ -3,8 +3,9 @@
 from collections.abc import Sequence
 from time import perf_counter
 
-from openai import OpenAI
+from openai import APIConnectionError, APIStatusError, OpenAI
 
+from llm import errors as llm_errors
 from llm.chat import ChatMessage, ChatResponse
 from llm.openai.settings import OpenAISettings
 
@@ -29,19 +30,35 @@ class OpenAIClient:
 
         start_at = perf_counter()
 
-        response = self.client.responses.create(
-            model=self.model, input=input_message, max_output_tokens=256, store=False
-        )
+        try:
+            response = self.client.responses.create(
+                model=self.model,
+                input=input_message,
+                max_output_tokens=256,
+                store=False,
+            )
+        except APIConnectionError as error:
+            raise llm_errors.ConfigurationError(
+                "Could not connect to OpenAI or the request timed out."
+            ) from error
+        except APIStatusError as error:
+            raise llm_errors.RequestError(
+                f"OpenAI rejected with HTTP status {error.status_code}"
+            ) from error
 
         latency_seconds = perf_counter() - start_at
 
         if response.status != "completed":
-            raise ValueError(f"OpenAI resposne did not complete: {response.status}")
+            raise llm_errors.ResponseError(
+                f"OpenAI resposne did not complete: {response.status}"
+            )
 
         content = response.output_text.strip()
 
         if not content:
-            raise ValueError(f"OpenAI response did not complete: {response.status}")
+            raise llm_errors.ResponseError(
+                f"OpenAI response did not complete: {response.status}"
+            )
 
         usage = response.usage
 
