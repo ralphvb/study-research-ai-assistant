@@ -38,7 +38,7 @@ class OpenAIClient:
                 store=False,
             )
         except APIConnectionError as error:
-            raise llm_errors.ConfigurationError(
+            raise llm_errors.ConnectionError(
                 "Could not connect to OpenAI or the request timed out."
             ) from error
         except APIStatusError as error:
