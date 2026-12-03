@@ -1,4 +1,4 @@
-"""Build chat clients using the selected proider's configuration."""
+"""Build chat clients using the selected provider's configuration."""
 
 from typing import Literal
 

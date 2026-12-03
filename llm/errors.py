@@ -1,5 +1,6 @@
 """Define provider-independent errors fro LLM configuration and requests."""
 
+
 class LLMError(Exception):
     """Represent a failure when configuring or using an LLM client."""
 
