@@ -22,7 +22,7 @@ class ProjectStore:
 
     def create(self, name: str, purpose: str) -> int:
         """Save a project and return its ID."""
-        return self.records.list_projects()
+        return self.records.create(name, purpose)
 
     def list_projects(self) -> list[Project]:
         """Return saved projects, newest first."""
