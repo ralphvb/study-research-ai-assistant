@@ -61,18 +61,7 @@ class ProjectStore:
 
     def list_documents(self, project_id: int) -> list[SavedDocument]:
         """Return the selected project's saved PDFs, newest first."""
-        with closing(sqlite3.connect(self.database)) as connection:
-            rows = connection.execute(
-                """
-                SELECT id, name, relative_path
-                FROM projects_documents
-                WHERE project_id = ?
-                ORDER BY id DESC
-                """,
-                (project_id,),
-            ).fetchall()
-
-        return [SavedDocument(*row) for row in rows]
+        return self.database.list_documents(project_id)
 
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""

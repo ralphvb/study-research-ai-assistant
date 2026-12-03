@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 
 from workspace.project import Project
+from workspace.document import SavedDocument
 
 
 class DatabaseStore:
@@ -86,3 +87,18 @@ class DatabaseStore:
                 "SELECT decision, result_json FROM document_reviews WHERE document_id = ?",
                 (document_id,),
             ).fetchone()
+
+    def list_documents(self, project_id: int) -> list[SavedDocument]:
+        """Return the selected project's saved PDFs, newest first."""
+        with closing(sqlite3.connect(self.database)) as connection:
+            rows = connection.execute(
+                """
+                SELECT id, name, relative_path
+                FROM projects_documents
+                WHERE project_id = ?
+                ORDER BY id DESC
+                """,
+                (project_id,),
+            ).fetchall()
+
+        return [SavedDocument(*row) for row in rows]
