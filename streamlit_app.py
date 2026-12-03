@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from documents.pdf import PdfPage, read_pdf_pages
 from llm.chat import ChatClient, ChatMessage
+from llm import errors as llm_errors
 from llm.factory import Provider, create_client
 from workspace.academic import AnalysisResult, analyze_pages, assess_purpose
 from workspace.projects import Project, ProjectStore
@@ -44,6 +45,9 @@ def create_academic_project(
     try:
         with st.spinner("Checking academic scope..."):
             decision = assess_purpose(build_client(provider), purpose.strip())
+    except llm_errors.ConfigurationError as error:
+        st.error(str(error))
+        return
     except (
         APIConnectionError,
         APIStatusError,
@@ -237,6 +241,9 @@ def render_academic_analysis(
                     project.purpose,
                     [page for page in pages if page.number in selected],
                 )
+        except llm_errors.ConfigurationError as error:
+            st.error(str(error))
+            return
         except ValidationError:
             st.error("Check the provider configuration or retry the analysis.")
             return
@@ -334,6 +341,8 @@ def render_model_test() -> None:
 
         with st.spinner(f"Esperando respuesta de {provider}"):
             reply = client.chat([ChatMessage(role="user", content=QUESTION)])
+    except llm_errors.ConfigurationError as error:
+        st.error(str(error))
     except ValidationError:
         st.error(f"Revisa las credenciales para {provider}.")
         return
