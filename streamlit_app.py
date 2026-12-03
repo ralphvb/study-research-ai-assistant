@@ -5,12 +5,11 @@ from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
-from openai import APIConnectionError, APIStatusError
 from pydantic import ValidationError
 
 from documents.pdf import PdfPage, read_pdf_pages
-from llm.chat import ChatClient, ChatMessage
 from llm import errors as llm_errors
+from llm.chat import ChatClient, ChatMessage
 from llm.factory import Provider, create_client
 from workspace.academic import AnalysisResult, analyze_pages, assess_purpose
 from workspace.projects import Project, ProjectStore
@@ -45,12 +44,10 @@ def create_academic_project(
     try:
         with st.spinner("Checking academic scope..."):
             decision = assess_purpose(build_client(provider), purpose.strip())
-    except llm_errors.ConfigurationError as error:
+    except llm_errors.LLMError as error:
         st.error(str(error))
         return
     except (
-        APIConnectionError,
-        APIStatusError,
         OSError,
         ValueError,
         KeyError,
@@ -241,7 +238,7 @@ def render_academic_analysis(
                     project.purpose,
                     [page for page in pages if page.number in selected],
                 )
-        except llm_errors.ConfigurationError as error:
+        except llm_errors.LLMError as error:
             st.error(str(error))
             return
         except ValidationError:
@@ -250,7 +247,7 @@ def render_academic_analysis(
         except ValueError as error:
             st.error(str(error))
             return
-        except (APIConnectionError, APIStatusError, OSError, KeyError, TypeError):
+        except (OSError, KeyError, TypeError):
             st.error("Could not analyze the pages with the selected provider.")
         else:
             if result.status == "supported":
@@ -341,17 +338,11 @@ def render_model_test() -> None:
 
         with st.spinner(f"Esperando respuesta de {provider}"):
             reply = client.chat([ChatMessage(role="user", content=QUESTION)])
-    except llm_errors.ConfigurationError as error:
+    except llm_errors.LLMError as error:
         st.error(str(error))
         return
     except ValidationError:
         st.error(f"Revisa las credenciales para {provider}.")
-        return
-    except APIStatusError as error:
-        st.error(f"{provider} rechazó la solicitud HTTP: {error.status_code}")
-        return
-    except APIConnectionError:
-        st.error(f"La conexión con {provider} falló o agotó el tiempo de espera.")
         return
     except (OSError, ValueError, KeyError, TypeError) as error:
         st.error(f"La prueba con {provider} falló: {error}")
