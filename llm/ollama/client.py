@@ -7,7 +7,7 @@ from time import perf_counter
 from urllib.request import Request, urlopen
 
 from llm.chat import ChatMessage, ChatResponse
-from llm.settings import OllamaSettings
+from llm.ollama.settings import OllamaSettings
 
 
 class OllamaClient:
