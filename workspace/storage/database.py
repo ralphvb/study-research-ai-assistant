@@ -4,8 +4,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from workspace.project import Project
 from workspace.document import SavedDocument
+from workspace.project import Project
 
 
 class DatabaseStore:

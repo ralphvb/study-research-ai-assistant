@@ -60,8 +60,8 @@ class ProjectStore:
         return True
 
     def list_documents(self, project_id: int) -> list[SavedDocument]:
-        """Return the selected project's saved PDFs, newest first."""
-        return self.database.list_documents(project_id)
+        """Return the project's saved documents, newest first."""
+        return self.records.list_documents(project_id)
 
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""
