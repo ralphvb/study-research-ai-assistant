@@ -12,7 +12,8 @@ from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
 from llm.factory import Provider, create_client
 from workspace.academic import AnalysisResult, analyze_pages, assess_purpose
-from workspace.projects import Project, ProjectStore
+from workspace.project import Project
+from workspace.store import ProjectStore
 
 PROJECT_DATABASE = Path(__file__).resolve().parent / ".workspace" / "projects.sqlite3"
 
