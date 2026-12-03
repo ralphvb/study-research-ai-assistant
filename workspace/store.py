@@ -4,10 +4,10 @@ import sqlite3
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 from workspace.document import SavedDocument
 from workspace.project import Project
+from workspace.storage.files import FileStore
 
 
 class ProjectStore:
@@ -16,6 +16,7 @@ class ProjectStore:
     def __init__(self, database: Path) -> None:
         """Create the local directory and initialize the projects table."""
         self.database = database
+        self.files = FileStore(database.parent)
         database.parent.mkdir(parents=True, exist_ok=True)
 
         with closing(sqlite3.connect(self.database)) as connection, connection:
@@ -71,7 +72,6 @@ class ProjectStore:
         """Save a validated PDF once per project and return whether it was added."""
         digest = sha256(content).hexdigest()
         relative_path = f"documents/{project_id}/{digest}.pdf"
-        target = self.database.parent / relative_path
 
         with closing(sqlite3.connect(self.database)) as connection, connection:
             connection.execute("PRAGMA foreign_keys = ON")
@@ -87,15 +87,7 @@ class ProjectStore:
             if cursor.rowcount == 0:
                 return False
 
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with NamedTemporaryFile(dir=target.parent, delete=False) as temporary:
-                temporary_path = Path(temporary.name)
-                try:
-                    temporary.write(content)
-                    temporary.close()
-                    temporary_path.replace(target)
-                finally:
-                    temporary_path.unlink(missing_ok=True)
+            self.files.write(relative_path, content)
 
         return True
 
@@ -116,7 +108,7 @@ class ProjectStore:
 
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""
-        return (self.database.parent / document.relative_path).read_bytes()
+        return self.files.read(document.relative_path)
 
     def save_review(self, document_id: int, decision: str, result_json: str) -> None:
         """Save or replace the latest explicit review for one saved document."""
@@ -171,7 +163,7 @@ class ProjectStore:
                 ).fetchone()
 
                 if registered is None:
-                    (self.database.parent / relative_path).unlink(missing_ok=True)
+                    self.files.delete(relative_path)
         except (OSError, sqlite3.Error):
             return False
 
