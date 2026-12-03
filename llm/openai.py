@@ -5,7 +5,7 @@ from time import perf_counter
 
 from openai import OpenAI
 
-from llm.contracts import ChatMessage, ChatResponse
+from llm.chat import ChatMessage, ChatResponse
 from llm.settings import OpenAISettings
 
 

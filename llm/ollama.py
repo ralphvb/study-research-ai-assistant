@@ -6,7 +6,7 @@ from dataclasses import asdict
 from time import perf_counter
 from urllib.request import Request, urlopen
 
-from llm.contracts import ChatMessage, ChatResponse
+from llm.chat import ChatMessage, ChatResponse
 from llm.settings import OllamaSettings
 
 

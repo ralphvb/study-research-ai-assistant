@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from documents.pdf import PdfPage
-from llm.contracts import ChatClient, ChatMessage
+from llm.chat import ChatClient, ChatMessage
 
 SCOPE_RULES = (
     "Support academic study and research, including self-directed academic study. "

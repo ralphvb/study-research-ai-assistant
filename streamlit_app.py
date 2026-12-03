@@ -9,7 +9,7 @@ from openai import APIConnectionError, APIStatusError
 from pydantic import ValidationError
 
 from documents.pdf import PdfPage, read_pdf_pages
-from llm.contracts import ChatClient, ChatMessage
+from llm.chat import ChatClient, ChatMessage
 from llm.ollama import OllamaClient
 from llm.openai import OpenAICLient
 from llm.settings import OllamaSettings, OpenAISettings

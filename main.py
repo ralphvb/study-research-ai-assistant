@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from llm.contracts import ChatClient, ChatMessage
+from llm.chat import ChatClient, ChatMessage
 from llm.ollama import OllamaClient
 from llm.settings import OllamaSettings
 
