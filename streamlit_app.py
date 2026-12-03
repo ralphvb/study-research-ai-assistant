@@ -11,8 +11,9 @@ from pydantic import ValidationError
 from documents.pdf import PdfPage, read_pdf_pages
 from llm.chat import ChatClient, ChatMessage
 from llm.ollama.client import OllamaClient
+from llm.ollama.settings import OllamaSettings
 from llm.openai.client import OpenAICLient
-from llm.settings import OllamaSettings, OpenAISettings
+from llm.openai.settings import OpenAISettings
 from workspace.academic import AnalysisResult, analyze_pages, assess_purpose
 from workspace.projects import Project, ProjectStore
 

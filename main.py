@@ -5,7 +5,7 @@ import sys
 
 from llm.chat import ChatClient, ChatMessage
 from llm.ollama.client import OllamaClient
-from llm.settings import OllamaSettings
+from llm.ollama.settings import OllamaSettings
 
 
 def run_chat(client: ChatClient) -> None:
