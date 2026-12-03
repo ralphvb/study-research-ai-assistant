@@ -2,28 +2,12 @@
 
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-
-@dataclass(frozen=True)
-class Project:
-    """Identify a project and describe what the user wnats to learn."""
-
-    id: int
-    name: str
-    purpose: str
-
-
-@dataclass(frozen=True)
-class SavedDocument:
-    """Identify an original PDF registered under project."""
-
-    id: int
-    name: str
-    relative_path: str
+from workspace.document import SavedDocument
+from workspace.project import Project
 
 
 class ProjectStore:
