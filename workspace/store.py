@@ -41,18 +41,8 @@ class ProjectStore:
         digest = sha256(content).hexdigest()
         relative_path = f"documents/{project_id}/{digest}.pdf"
 
-        with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute("PRAGMA foreign_keys = ON")
-            cursor = connection.execute(
-                """
-                INSERT INTO projects_documents (project_id, name, relative_path)
-                VALUES(?, ?, ?)
-                ON CONFLICT(relative_path) DO NOTHING
-                """,
-                (project_id, name, relative_path),
-            )
-
-            if cursor.rowcount == 0:
+        with self.records.register_document(project_id, name, relative_path) as added:
+            if not added:
                 return False
 
             self.files.write(relative_path, content)

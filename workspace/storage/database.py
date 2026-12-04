@@ -1,7 +1,8 @@
 """Persist workspace records in a local SQLite database."""
 
 import sqlite3
-from contextlib import closing
+from collections.abc import Generator
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from workspace.document import SavedDocument
@@ -102,3 +103,21 @@ class DatabaseStore:
             ).fetchall()
 
         return [SavedDocument(*row) for row in rows]
+
+    @contextmanager
+    def register_document(
+        self, project_id: int, name: str, relative_path: str
+    ) -> Generator[bool, None, None]:
+        """Keep document registration pending until the caller finishes."""
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            cursor = connection.execute(
+                """
+                INSERT INTO projects_documents (project_id, name, relative_path)
+                VALUES (?, ?, ?)
+                ON CONFLICT(relative_path) DO NOTHING
+                """,
+                (project_id, name, relative_path),
+            )
+
+            yield cursor.rowcount != 0
