@@ -134,7 +134,7 @@ class DatabaseStore:
                 FROM projects_documents
                 WHERE id = ? and project_id = ?
                 """,
-                (document.id, project_id, document.relative_path),
+                (document.id, project_id),
             ).fetchone()
 
             if row is None:
@@ -151,3 +151,15 @@ class DatabaseStore:
             )
 
         return row[0]
+
+    @contextmanager
+    def file_cleanup(self, relative_path: str) -> Generator[bool, None, None]:
+        """Prevent registrations while checking and cleaning an unused file."""
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("BEGIN IMMEDIATE")
+            registered = connection.execute(
+                "SELECT 1 FROM projects_documents WHERE relative_path = ?",
+                (relative_path,),
+            ).fetchone()
+
+            yield registered is None

@@ -1,7 +1,6 @@
 """Persist study and research projects in a local SQLite database."""
 
 import sqlite3
-from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
 
@@ -61,15 +60,8 @@ class ProjectStore:
         """Remove a project's PDF and review and report whether file cleanup succeded."""    
         relative_path = self.records.remove_document(project_id, document)
         try:
-            with closing(sqlite3.connect(self.database)) as connection, connection:
-                # Prevent another upload from replacing the file during cleanup.
-                connection.execute("BEGIN IMMEDIATE")
-                registered = connection.execute(
-                    "SELECT 1 FROM projects_documents WHERE relative_path = ?",
-                    (relative_path,),
-                ).fetchone()
-
-                if registered is None:
+            with self.records.file_cleanup(relative_path) as can_delete:
+                if can_delete:
                     self.files.delete(relative_path)
         except (OSError, sqlite3.Error):
             return False
