@@ -121,3 +121,33 @@ class DatabaseStore:
             )
 
             yield cursor.rowcount != 0
+
+    def remove_document(self, project_id: int, document: SavedDocument) -> str:
+        """Delete a document and its review, returning the stored relative path."""
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("BEGIN IMMEDIATE")
+
+            row = connection.execute(
+                """
+                SELECT relative_path
+                FROM projects_documents
+                WHERE id = ? and project_id = ?
+                """,
+                (document.id, project_id, document.relative_path),
+            ).fetchone()
+
+            if row is None:
+                raise ValueError("This PDF is no longer in the selected project.")
+
+            connection.execute(
+                "DELETE FROM document_reviews WHERE document_id = ?",
+                (document.id,),
+            )
+
+            connection.execute(
+                "DELETE FROM projects_documents WHERE id = ?",
+                (document.id,),
+            )
+
+        return row[0]

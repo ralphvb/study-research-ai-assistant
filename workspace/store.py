@@ -36,6 +36,14 @@ class ProjectStore:
         """Return the latest saved decision and serialized result."""
         return self.records.get_review(document_id)
 
+    def list_documents(self, project_id: int) -> list[SavedDocument]:
+        """Return the project's saved documents, newest first."""
+        return self.records.list_documents(project_id)
+
+    def read_document(self, document: SavedDocument) -> bytes:
+        """Read the original bytes a registered PDF."""
+        return self.files.read(document.relative_path)
+
     def save_documents(self, project_id: int, name: str, content: bytes) -> bool:
         """Save a validated PDF once per project and return whether it was added."""
         digest = sha256(content).hexdigest()
@@ -49,42 +57,9 @@ class ProjectStore:
 
         return True
 
-    def list_documents(self, project_id: int) -> list[SavedDocument]:
-        """Return the project's saved documents, newest first."""
-        return self.records.list_documents(project_id)
-
-    def read_document(self, document: SavedDocument) -> bytes:
-        """Read the original bytes a registered PDF."""
-        return self.files.read(document.relative_path)
-
     def delete_document(self, project_id: int, document: SavedDocument) -> bool:
-        """Remove a project's PDF and review and report whether file cleanup succeded."""
-        with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute("BEGIN IMMEDIATE")
-            row = connection.execute(
-                """
-                SELECT relative_path
-                FROM projects_documents
-                WHERE id = ? AND project_id = ? and relative_path = ?
-                """,
-                (document.id, project_id, document.relative_path),
-            ).fetchone()
-
-            if row is None:
-                raise ValueError("This PDF is no longer in the selected project.")
-
-            connection.execute(
-                "DELETE FROM document_reviews WHERE document_id = ?",
-                (document.id,),
-            )
-
-            connection.execute(
-                "DELETE FROM projects_documents WHERE id = ?",
-                (document.id,),
-            )
-
-        relative_path = row[0]
+        """Remove a project's PDF and review and report whether file cleanup succeded."""    
+        relative_path = self.records.remove_document(project_id, document)
         try:
             with closing(sqlite3.connect(self.database)) as connection, connection:
                 # Prevent another upload from replacing the file during cleanup.
