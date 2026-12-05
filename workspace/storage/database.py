@@ -132,9 +132,9 @@ class DatabaseStore:
                 """
                 SELECT relative_path
                 FROM projects_documents
-                WHERE id = ? and project_id = ?
+                WHERE id = ? and project_id = ? and relative_path = ?
                 """,
-                (document.id, project_id),
+                (document.id, project_id, document.relative_path),
             ).fetchone()
 
             if row is None:
