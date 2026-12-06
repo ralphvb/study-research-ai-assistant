@@ -33,7 +33,7 @@ class DocumentService:
         """Remove a document and review, reporting file cleanup success."""
         relative_path = self.records.remove_document(project_id, document)
         try:
-            with self.records.remove_document(project_id, relative_path) as can_delete:
+            with self.records.file_cleanup(relative_path) as can_delete:
                 if can_delete:
                     self.files.delete(relative_path)
         except (OSError, sqlite3.Error):
