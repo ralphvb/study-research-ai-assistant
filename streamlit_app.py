@@ -7,12 +7,12 @@ from uuid import uuid4
 import streamlit as st
 from pydantic import ValidationError
 
+from academic.analysis import AnalysisResult, analyze_pages
 from academic.scope import assess_purpose
 from documents.pdf import PdfPage, read_pdf_pages
 from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
 from llm.factory import Provider, create_client
-from workspace.analysis import AnalysisResult, analyze_pages
 from workspace.project import Project
 from workspace.store import ProjectStore
 
