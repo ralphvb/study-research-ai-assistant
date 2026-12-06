@@ -37,11 +37,11 @@ class ProjectStore:
 
     def list_documents(self, project_id: int) -> list[SavedDocument]:
         """Return the project's saved documents, newest first."""
-        return self.records.list_documents(project_id)
+        return self.documents.list_documents(project_id)
 
     def read_document(self, document: SavedDocument) -> bytes:
         """Read the original bytes a registered PDF."""
-        return self.files.read(document.relative_path)
+        return self.documents.read_document(document)
 
     def save_documents(self, project_id: int, name: str, content: bytes) -> bool:
         """Save a validated PDF once per project."""
