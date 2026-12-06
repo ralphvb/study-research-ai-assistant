@@ -1,9 +1,8 @@
 """Persist study and research projects in a local SQLite database."""
 
-import sqlite3
-from hashlib import sha256
 from pathlib import Path
 
+from app.document import DocumentService
 from workspace.document import SavedDocument
 from workspace.project import Project
 from workspace.storage.database import DatabaseStore
@@ -18,6 +17,7 @@ class ProjectStore:
         self.database = database
         self.files = FileStore(database.parent)
         self.records = DatabaseStore(database)
+        self.documents = DocumentService(self.records, self.files)
 
     def create(self, name: str, purpose: str) -> int:
         """Save a project and return its ID."""
@@ -44,26 +44,9 @@ class ProjectStore:
         return self.files.read(document.relative_path)
 
     def save_documents(self, project_id: int, name: str, content: bytes) -> bool:
-        """Save a validated PDF once per project and return whether it was added."""
-        digest = sha256(content).hexdigest()
-        relative_path = f"documents/{project_id}/{digest}.pdf"
-
-        with self.records.register_document(project_id, name, relative_path) as added:
-            if not added:
-                return False
-
-            self.files.write(relative_path, content)
-
-        return True
+        """Save a validated PDF once per project."""
+        return self.documents.save_documents(project_id, name, content)
 
     def delete_document(self, project_id: int, document: SavedDocument) -> bool:
-        """Remove a project's PDF and review and report whether file cleanup succeded."""    
-        relative_path = self.records.remove_document(project_id, document)
-        try:
-            with self.records.file_cleanup(relative_path) as can_delete:
-                if can_delete:
-                    self.files.delete(relative_path)
-        except (OSError, sqlite3.Error):
-            return False
-
-        return True
+        """Remove a document and review, reporting file cleanup success."""
+        return self.documents.delete_document(project_id, document)
