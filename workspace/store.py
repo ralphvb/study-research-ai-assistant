@@ -2,22 +2,22 @@
 
 from pathlib import Path
 
-from app.document import DocumentService
+from bootstrap.dependencies import build_workspace
 from workspace.document import SavedDocument
 from workspace.project import Project
-from workspace.storage.database import DatabaseStore
-from workspace.storage.files import FileStore
 
 
 class ProjectStore:
     """Create the local directory from a SQLite database on disk."""
 
     def __init__(self, database: Path) -> None:
-        """Initialize database and file storage for the workspace."""
+        """Initialize the compatibility facade using workspace dependencies."""
+        dependencies = build_workspace(database)
+
         self.database = database
-        self.files = FileStore(database.parent)
-        self.records = DatabaseStore(database)
-        self.documents = DocumentService(self.records, self.files)
+        self.files = dependencies.files
+        self.records = dependencies.records
+        self.documents = dependencies.documents
 
     def create(self, name: str, purpose: str) -> int:
         """Save a project and return its ID."""
