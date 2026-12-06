@@ -12,7 +12,7 @@ from documents.pdf import PdfPage, read_pdf_pages
 from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
 from llm.factory import Provider, create_client
-from workspace.academic import AnalysisResult, analyze_pages
+from workspace.analysis import AnalysisResult, analyze_pages
 from workspace.project import Project
 from workspace.store import ProjectStore
 
