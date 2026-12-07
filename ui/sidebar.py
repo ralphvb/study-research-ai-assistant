@@ -1,4 +1,4 @@
-"""Display project cretaion and selection controls."""
+"""Display project creation and selection controls."""
 
 import sqlite3
 
@@ -51,11 +51,11 @@ def render_project_selector(store: ProjectStore) -> Project | None:
         "Validation Provider",
         ["Ollama (local)", "OpenAI (cloud)"],
     )
-    st.caption("Creation send the purpose text to the selected provider.")
+    st.caption("Creation sends the purpose text to the selected provider.")
 
     with st.form("create_project", clear_on_submit=True):
-        name=st.text_input("Project name")
-        purpose=st.text_area("Study or research purpose.")
+        name = st.text_input("Project name")
+        purpose = st.text_area("Study or research purpose.")
         submitted = st.form_submit_button("Create project")
 
     new_project_id = None
@@ -76,10 +76,8 @@ def render_project_selector(store: ProjectStore) -> Project | None:
     project_id = st.selectbox(
         "Project",
         options=list(projects_by_id),
-        format_func=lambda item: {
-            f"{projects_by_id[item.name]} (#{item})"
-        },
-        key="workspace_project_id"
+        format_func=lambda item: f"{projects_by_id[item.name]} (#{item})",
+        key="workspace_project_id",
     )
 
     return projects_by_id[project_id]
