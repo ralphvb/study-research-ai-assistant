@@ -10,28 +10,12 @@ from academic.analysis import AnalysisResult, analyze_pages
 from bootstrap.settings import PROJECT_ROOT
 from documents.pdf import PdfPage, read_pdf_pages
 from llm import errors as llm_errors
-from llm.chat import ChatClient, ChatMessage
-from llm.factory import Provider, create_client
+from ui.models import render_testing
+from ui.providers import build_client
 from workspace.project import Project
 from workspace.store import ProjectStore
 
 PROJECT_DATABASE = PROJECT_ROOT / ".workspace" / "projects.sqlite3"
-
-QUESTION = (
-    "¿Qué significa que una organización sea un sistema abierto? "
-    "Responde en dos frases y en español."
-)
-
-# QUESTION = "Responde únicamente listo."
-
-
-def build_client(provider: str) -> ChatClient:
-    """Translate a UI provider label and build the corresponding client."""
-    providers: dict[str, Provider] = {
-        "Ollama (local)": "ollama",
-        "OpenAI (cloud)": "openai",
-    }
-    return create_client(providers[provider])
 
 
 def create_academic_project(
@@ -328,43 +312,6 @@ def render_academic_analysis(
             st.text(finding.quote)
 
 
-def render_model_test() -> None:
-    """Send the fixed test propmt to the seected provider on demand."""
-    provider = st.radio("Proveedor", ["Ollama (local)", "OpenAI (cloud)"])
-
-    st.write(QUESTION)
-
-    if not st.button("Probar modelo"):
-        return
-
-    # Load only the selected provider's settings.
-    client: ChatClient
-    try:
-        client = build_client(provider)
-
-        with st.spinner(f"Esperando respuesta de {provider}"):
-            reply = client.chat([ChatMessage(role="user", content=QUESTION)])
-    except llm_errors.LLMError as error:
-        st.error(str(error))
-        return
-    except ValidationError:
-        st.error(f"Revisa las credenciales para {provider}.")
-        return
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        st.error(f"La prueba con {provider} falló: {error}")
-        return
-
-    st.success(f"{reply.provider} respondió con {reply.model}.")
-    st.write(reply.content)
-    st.caption(f"Latencia: {reply.latency_seconds:.2f} s")
-
-    if reply.input_tokens is not None:
-        st.caption(f"Tokens de entrada: {reply.input_tokens}")
-
-    if reply.output_tokens is not None:
-        st.caption(f"Token de salida: {reply.output_tokens}")
-
-
 def main() -> None:
     """Show the document workspace or the model connectivity test."""
     st.title("S&R AI Assistant")
@@ -373,4 +320,4 @@ def main() -> None:
     if section == "Workspace":
         render_workspace()
     else:
-        render_model_test()
+        render_testing()
