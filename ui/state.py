@@ -9,7 +9,7 @@ WORKSPACE_PROJECT_TAG = "workspace_project_id"
 def get_active_project_id() -> int | None:
     """Return the active project, falling back to the existing selector."""
     return st.session_state.get(
-        ACTIVE_PROJECT_TAG, st.session_state.get("workspace_project_id")
+        ACTIVE_PROJECT_TAG, st.session_state.get(WORKSPACE_PROJECT_TAG)
     )
 
 

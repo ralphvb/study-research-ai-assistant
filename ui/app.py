@@ -14,11 +14,13 @@ PROJECT_DATABASE = PROJECT_ROOT / ".workspace" / "projects.sqlite3"
 
 
 def render_workspace() -> None:
-    """Select a project and display its documents."""
+    """Select a project in the sidebar and display its documents."""
 
     try:
         store = ProjectStore(PROJECT_DATABASE)
-        project = render_project_selector(store)
+        with st.sidebar:
+            st.subheader("Projects")
+            project = render_project_selector(store)
     except ValueError as error:
         st.error(str(error))
         return
@@ -27,16 +29,23 @@ def render_workspace() -> None:
         return
 
     if project is None:
+        st.info("Create a project in the sidebar to begin.")
         return
 
+    st.subheader(project.name)
     st.text(project.purpose)
     render_project_documents(store, project)
 
 
 def main() -> None:
-    """Show the document workspace or the model connectivity test."""
+    """Display sidebar navigation and the selected application section."""
+    st.set_page_config(
+        page_title="S&R AI Assistant",
+        layout="wide"
+    )
     st.title("S&R AI Assistant")
-    section = st.radio("Section", ["Workspace", "Test models"])
+
+    section = st.sidebar.radio("Section", ["Workspace", "Test models"])
 
     if section == "Workspace":
         render_workspace()
