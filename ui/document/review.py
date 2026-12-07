@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from academic.analysis import AnalysisResult, analyze_pages
 from documents.pdf import PdfPage
 from llm import errors as llm_errors
-from ui.providers import build_client
+from ui.models.providers import build_client
 from workspace.project import Project
 from workspace.store import ProjectStore
 

@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
-from ui.providers import build_client
+from ui.models.providers import build_client
 
 QUESTION = (
     "¿Qué significa que una organización sea un sistema abierto? "

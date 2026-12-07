@@ -5,7 +5,7 @@ import sqlite3
 import streamlit as st
 
 from documents.pdf import PdfPage, read_pdf_pages
-from ui.review import render_academic_analysis
+from ui.document.review import render_academic_analysis
 from workspace.project import Project
 from workspace.store import ProjectStore
 

@@ -5,8 +5,8 @@ import sqlite3
 import streamlit as st
 
 from llm import errors as llm_errors
-from ui.providers import build_client
-from ui.state import (
+from ui.models.providers import build_client
+from ui.session.state import (
     WORKSPACE_PROJECT_TAG,
     get_active_project_id,
     remember_project_selection,

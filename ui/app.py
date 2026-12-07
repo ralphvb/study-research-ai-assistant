@@ -5,8 +5,8 @@ import sqlite3
 import streamlit as st
 
 from bootstrap.settings import PROJECT_ROOT
-from ui.files import render_project_documents
-from ui.models import render_testing
+from ui.document.files import render_project_documents
+from ui.models.testing import render_testing
 from ui.sidebar import render_project_selector
 from workspace.store import ProjectStore
 
