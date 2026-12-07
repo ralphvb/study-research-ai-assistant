@@ -6,6 +6,11 @@ import streamlit as st
 
 from llm import errors as llm_errors
 from ui.providers import build_client
+from ui.state import (
+    get_active_project_id,
+    set_active_project_id,
+    remember_project_selection,
+)
 from workspace.project import Project
 from workspace.store import ProjectStore
 
@@ -66,18 +71,28 @@ def render_project_selector(store: ProjectStore) -> Project | None:
     projects = store.list_projects()
 
     if not projects:
+        set_active_project_id(None)
         return None
 
     projects_by_id = {project.id: project for project in projects}
 
     if new_project_id is not None:
-        st.session_state["workspace_project_id"] = new_project_id
+        set_active_project_id(new_project_id)
+
+    active_project_id = get_active_project_id()
+
+    if active_project_id not in projects_by_id:
+        active_project_id = next(iter(projects_by_id))
+
+    set_active_project_id(active_project_id)
+    st.session_state["workspace_project_id"] = active_project_id
 
     project_id = st.selectbox(
         "Project",
         options=list(projects_by_id),
         format_func=lambda item: f"{projects_by_id[item].name} (#{item})",
         key="workspace_project_id",
+        on_change=remember_project_selection,
     )
 
     return projects_by_id[project_id]
