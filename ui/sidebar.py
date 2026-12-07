@@ -7,9 +7,10 @@ import streamlit as st
 from llm import errors as llm_errors
 from ui.providers import build_client
 from ui.state import (
+    WORKSPACE_PROJECT_TAG,
     get_active_project_id,
-    set_active_project_id,
     remember_project_selection,
+    set_active_project_id,
 )
 from workspace.project import Project
 from workspace.store import ProjectStore
@@ -85,13 +86,13 @@ def render_project_selector(store: ProjectStore) -> Project | None:
         active_project_id = next(iter(projects_by_id))
 
     set_active_project_id(active_project_id)
-    st.session_state["workspace_project_id"] = active_project_id
+    st.session_state[WORKSPACE_PROJECT_TAG] = active_project_id
 
     project_id = st.selectbox(
         "Project",
         options=list(projects_by_id),
         format_func=lambda item: f"{projects_by_id[item].name} (#{item})",
-        key="workspace_project_id",
+        key=WORKSPACE_PROJECT_TAG,
         on_change=remember_project_selection,
     )
 
