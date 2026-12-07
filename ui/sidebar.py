@@ -76,7 +76,7 @@ def render_project_selector(store: ProjectStore) -> Project | None:
     project_id = st.selectbox(
         "Project",
         options=list(projects_by_id),
-        format_func=lambda item: f"{projects_by_id[item.name]} (#{item})",
+        format_func=lambda item: f"{projects_by_id[item].name} (#{item})",
         key="workspace_project_id",
     )
 
