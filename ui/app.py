@@ -1,14 +1,13 @@
 """Provide a PDF workspace and model connectivity tests in Streamlit."""
 
 import sqlite3
-from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
 from pydantic import ValidationError
 
-from academic.scope import assess_purpose
 from academic.analysis import AnalysisResult, analyze_pages
+from bootstrap.settings import PROJECT_ROOT
 from documents.pdf import PdfPage, read_pdf_pages
 from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
@@ -16,7 +15,7 @@ from llm.factory import Provider, create_client
 from workspace.project import Project
 from workspace.store import ProjectStore
 
-PROJECT_DATABASE = Path(__file__).resolve().parent / ".workspace" / "projects.sqlite3"
+PROJECT_DATABASE = PROJECT_ROOT / ".workspace" / "projects.sqlite3"
 
 QUESTION = (
     "¿Qué significa que una organización sea un sistema abierto? "
@@ -60,7 +59,7 @@ def create_academic_project(
         KeyError,
         TypeError,
     ):
-        st.error("Could not create the project wit the selected provider.")
+        st.error("Could not create the project with the selected provider.")
         return None
 
     if decision.status != "academic":
@@ -375,7 +374,3 @@ def main() -> None:
         render_workspace()
     else:
         render_model_test()
-
-
-if __name__ == "__main__":
-    main()
