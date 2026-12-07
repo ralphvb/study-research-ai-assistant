@@ -7,8 +7,8 @@ from uuid import uuid4
 import streamlit as st
 from pydantic import ValidationError
 
-from academic.analysis import AnalysisResult, analyze_pages
 from academic.scope import assess_purpose
+from academic.analysis import AnalysisResult, analyze_pages
 from documents.pdf import PdfPage, read_pdf_pages
 from llm import errors as llm_errors
 from llm.chat import ChatClient, ChatMessage
@@ -38,31 +38,36 @@ def build_client(provider: str) -> ChatClient:
 def create_academic_project(
     store: ProjectStore, name: str, purpose: str, provider: str
 ) -> int | None:
-    """Save the project only after an explicit academic decision."""
+    """Present the result of validated project creation."""
     if not name.strip() or not purpose.strip():
         st.error("Enter a project name and a study or research purpose.")
         return None
 
     try:
         with st.spinner("Checking academic scope..."):
-            decision = assess_purpose(build_client(provider), purpose.strip())
+            project_id, decision = store.projects.create_validated(
+                name, purpose, build_client(provider)
+            )
     except llm_errors.LLMError as error:
         st.error(str(error))
         return
+    except sqlite3.Error:
+        st.error("Could not save the project in the local database.")
+        return None
     except (
         OSError,
         ValueError,
         KeyError,
         TypeError,
     ):
-        st.error("Could not validate the project wit the selected provider.")
+        st.error("Could not create the project wit the selected provider.")
         return None
 
     if decision.status != "academic":
         st.warning(decision.reason)
         return None
 
-    return store.create(name, purpose)
+    return project_id
 
 
 def render_workspace() -> None:

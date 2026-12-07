@@ -1,4 +1,4 @@
-"""Provide project operatiosn independen of the user interface."""
+"""Provide project operations independent of the user interface."""
 
 from academic.scope import ScopeDecision, assess_purpose
 from llm.chat import ChatClient
@@ -7,7 +7,7 @@ from workspace.storage.database import DatabaseStore
 
 
 class ProjectService:
-    """Coordinate project validation and peristence."""
+    """Coordinate project validation and persistence."""
 
     def __init__(self, records: DatabaseStore) -> None:
         """Receive the storage used for project records."""

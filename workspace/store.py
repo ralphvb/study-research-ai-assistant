@@ -18,6 +18,7 @@ class ProjectStore:
         self.files = dependencies.files
         self.records = dependencies.records
         self.documents = dependencies.documents
+        self.projects = dependencies.projects
 
     def create(self, name: str, purpose: str) -> int:
         """Save a project and return its ID."""
@@ -25,7 +26,7 @@ class ProjectStore:
 
     def list_projects(self) -> list[Project]:
         """Return saved projects, newest first."""
-        return self.records.list_projects()
+        return self.projects.list_projects()
 
     def save_review(self, document_id: int, decision: str, result_json: str) -> None:
         """Save or replace the latest review for a document."""
