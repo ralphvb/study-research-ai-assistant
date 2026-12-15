@@ -10,8 +10,8 @@ These diagrams illustrate selected relationships and workflows of the Study and 
 | [Document Version Recovery — State Diagram](diagrams/state/document-version-recovery.md) | What happens when saving a requested version fails and the user retries. | R6 |
 | [Project Import and Duplicate Handling — Flowchart](diagrams/flowchart/project-import-and-duplicate-handling.md) | How a project becomes available after import and how the assistant handles an existing copy. | R8 |
 | [External Research and Source Adoption — Flowchart](diagrams/flowchart/external-research-and-source-adoption.md) | Where the user decides whether to search and whether to incorporate a finding. | R5 |
-| [Project Work and Sources — Logical Entity–Relationship Diagram](diagrams/er/project-work-and-sources-er-diagram.md) | How activities, saved results, and source references support resumption across conversations and after import. | R3, R4, R8 |
-| [Working Documents and Versions — Logical Entity–Relationship Diagram](diagrams/er/working-documents-and-versions-er-diagram.md) | How working documents, version requests, and captured states support version recovery and document delivery. | R6, R7 |
+| [Project Work and Sources — Logical Entity–Relationship Diagram](diagrams/entity-relationship/project-work-and-sources.md) | How activities, saved results, and source references support resumption across conversations and after import. | R3, R4, R8 |
+| [Working Documents and Versions — Logical Entity–Relationship Diagram](diagrams/entity-relationship/working-documents-and-versions.md) | How working documents, version requests, and captured states support version recovery and document delivery. | R6, R7 |
 
 ## Reading conventions
 
