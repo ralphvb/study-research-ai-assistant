@@ -22,7 +22,7 @@ This document describes the responsibilities, operation contracts, and logical i
 
 ### 2.1 Project work and sources
 
-The [logical ER model for project work and sources](diagrams/er/project-work-and-sources-er-diagram.md) defines the attributes, relationships, and cardinalities for projects, conversations, sources, activities, and saved results.
+The [logical ER model for project work and sources](diagrams/eentity-relationship/project-work-and-sources.md) defines the attributes, relationships, and cardinalities for projects, conversations, sources, activities, and saved results.
 
 | Record | Meaning and relationships |
 | --- | --- |
@@ -38,7 +38,7 @@ A result belongs to the project of its originating conversation. Its producing a
 
 ### 2.2 Working documents and versions
 
-The [logical ER model for working documents and versions](diagrams/er/working-documents-and-versions-er-diagram.md) describes the current document, the retained capture, and the saved version. It uses the same `Project` identity as the model for project work and sources.
+The [logical ER model for working documents and versions](diagrams/entity-relationship/working-documents-and-versions.md) describes the current document, the retained capture, and the saved version. It uses the same `Project` identity as the model for project work and sources.
 
 | Record | Meaning and relationships |
 | --- | --- |
