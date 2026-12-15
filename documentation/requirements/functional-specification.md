@@ -28,12 +28,15 @@ The assistant must evaluate each PDF or Word document against the project purpos
 
 ## R3. Help the user understand a reading
 
-The assistant must help the user work through an incorporated document in conversation. It starts the requested reading analysis after the document is evaluated and successfully saved and the user gives a follow-up instruction to proceed.
+The assistant must help the user work through one incorporated document at a time in conversation. It starts the requested reading analysis after the document is evaluated and successfully saved and the user gives a follow-up instruction to proceed.
 
 ### Acceptance criteria
 
 - After the document is admitted and saved, the assistant offers to begin working through it. The offer is followed by a separate user instruction, even if the user asked for help understanding the document when attaching it.
 - If the user confirms the offer or requests the reading analysis in their own words, the assistant begins. If the user gives another instruction, the assistant follows it and the reading remains available for a later request.
+- If the user requests reading analysis of multiple documents, the assistant rejects the request before extraction and explains that it can work through one document at a time. The user can submit a new request for the chosen document.
+- The assistant organizes extraction by chapter and follows the requested scope for a whole document, selected chapters, or a page range. If chapters cannot be identified, it uses sections or page ranges.
+- If analysis stops after chapter results have been saved, resuming the same request starts with the first pending part and uses the saved results when integrating the document's analysis.
 - When explaining a passage, the assistant identifies the document and the available location, such as a page, chapter, or section. When access is partial, it indicates which material it examined and what remains to be verified.
 - When the user proposes an interpretation or application, the assistant identifies what the source supports and asks a concrete question that helps the user explain or substantiate their reasoning.
 
@@ -68,6 +71,7 @@ The assistant must support drafting text in conversation, creating a project doc
 - A request for help drafting a passage produces a draft in the conversation. A request to create a document makes the requested content available in a project document.
 - A request to change a specific section updates that section and preserves the rest of the document.
 - Edits update the working document. A versioned copy is created on explicit request. A request to apply an edit and then save a version captures the document after that edit.
+- If a version request fails and later edits change the working document, retrying the original request uses the content and presentation captured for that request. A new version request captures the selected state at the time of the new request.
 - After 17 edits with versions requested at edits 5, 9, and 15, the user can retrieve the three saved versions and the working document that includes edit 17.
 
 ## R7. Format and deliver a document copy
