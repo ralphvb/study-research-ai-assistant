@@ -20,6 +20,7 @@ and testing the assistant is recorded as those checks are executed.
 
 - [Purpose and scope](product/purpose-and-scope.md) — Product purpose, context of use, and scope.
 - [Functional specification](requirements/functional-specification.md) — Requirements, acceptance criteria, operating conditions, and failure behavior.
+- [Use-case catalog](requirements/use-cases-guide.md) — The twelve use cases and their links to R1–R8.
 
 ## Architecture and design
 
@@ -31,9 +32,20 @@ and testing the assistant is recorded as those checks are executed.
 
 - [Requirements traceability](requirements/traceability.md) — Links between requirements, design, and planned checks, with evidence to be recorded as checks are executed.
 
-## Iteration 2 — Scope
+## Iteration 2 — Closure
 
-The second iteration will document the user goals and their scenarios through
-use-case specifications and refine the data model with entity-relationship
-diagrams. Findings from those artifacts will guide targeted updates to the
-existing requirements, design, and traceability.
+The second analysis and design iteration is complete for requirements R1–R8.
+It specifies twelve use cases, refines the logical information model, and
+connects the requirements to use cases, design, and planned checks.
+
+- [Project work and sources](design/diagrams/entity-relationship/project-work-and-sources.md) — Projects, conversations, incorporated sources, saved results, and activity progress.
+- [Working documents and versions](design/diagrams/entity-relationship/working-documents-and-versions.md) — Working documents, version requests, captured states, and saved versions.
+
+The [open recovery decisions](design/components-and-interfaces.md#open-recovery-decisions)
+record the design questions that carry forward. The
+[pending verification evidence](requirements/traceability.md#pending-evidence)
+covers storage and version recovery, project transfer, DOC fallback and Word
+template fidelity, and diagram rendering.
+
+The commit that introduces this closure identifies the documentation baseline
+for the second iteration.
