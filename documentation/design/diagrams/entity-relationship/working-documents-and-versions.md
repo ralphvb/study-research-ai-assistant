@@ -52,7 +52,7 @@ erDiagram
 ```
 
 `Project` uses the identifier defined in the
-[project work and sources model](project-work-and-sources-er-diagram.md).
+[project work and sources model](project-work-and-sources.md).
 A project can contain multiple working documents. Each document belongs to one
 project and can have multiple version requests and snapshots.
 
