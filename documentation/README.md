@@ -49,3 +49,18 @@ template fidelity, and diagram rendering.
 
 The commit that introduces this closure identifies the documentation baseline
 for the second iteration.
+
+## Iteration 3 — Architectural pattern
+
+The third analysis and design iteration builds on the R1–R8 baseline from the
+second iteration. It documents the proposed use of Ports and Adapters to organize
+dependencies within the local modular application.
+
+The [architectural pattern decision](design/architecture.md#11-architectural-pattern--ports-and-adapters)
+defines the boundaries between the application core and its integrations,
+compares the proposal with direct integration calls, and records the scenarios
+for evaluating it against the requirements.
+
+LangGraph remains a candidate for workflow coordination and execution recovery.
+The scope of this iteration is analysis and design. Code refactoring and runtime
+verification are deferred to subsequent development work.
