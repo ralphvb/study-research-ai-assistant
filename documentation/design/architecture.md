@@ -18,6 +18,64 @@ The user installs and opens one application. Its interface, workflow coordinatio
 | Model integration | Provides the model configured for the installation with the material needed for the current task and returns its interpretation or drafted content. |
 | Search integration | Retrieves external material for relevance evaluation and authorized research. |
 
+### 1.1 Architectural pattern — Ports and Adapters
+
+**Status.** Proposed for adoption. This decision covers internal dependencies
+in the local modular application.
+
+The application core owns academic rules and coordinates use cases. Its inbound
+ports express the operations initiated through the interface. Its outbound
+ports express the capabilities needed by those operations. Technology-specific
+adapters translate requests and results at these boundaries. The core depends
+on application contracts, and adapters depend on those contracts to use or
+implement them. Contracts express project concepts and operation outcomes,
+including interruption and pending work where applicable.
+
+| Participant | Responsibility in the assistant |
+| --- | --- |
+| Inbound adapter | The user interface translates requests, attachments, and confirmations into application operations and displays their outcomes. |
+| Application core | The workflow coordinator and academic rules enforce project scope, operation order, user decisions, and conditions for confirming saved effects. |
+| Outbound adapters | Workspace storage, document extraction, model access, Internet search, and document generation provide capabilities through application contracts. The workspace storage boundary covers records and their associated files. |
+| Project transfer | The application controls selection, import validation, copy identity, and availability. Package handling and storage operations provide the technical capabilities used by those workflows. |
+
+A local modular design with direct calls from the coordinator to concrete
+integrations was also considered. Both options can run in one installation and
+implement R1–R8. Direct calls have less mapping overhead at first. They also
+make provider responses, format-specific errors, and storage details more
+likely to influence workflow logic. Ports and Adapters places those translations
+at boundaries where the technologies or failure modes vary. It also lets a
+verification driver exercise a workflow with controlled integration outcomes.
+The cost is defining and maintaining contracts and checking that adapters
+preserve their semantics. Internal collaborators can use direct calls. Define
+a port when an application operation needs a contract with a capability
+outside the core.
+
+LangGraph is a candidate for implementing workflow coordination and execution
+recovery. The application remains responsible for the rules and confirmations
+that govern transitions and persistent actions. The workspace remains the
+authoritative record of saved academic work. An execution checkpoint can help
+resume an operation in one installation. Project transfer carries saved work
+and its relationships as specified in R8. The portability of pending executions
+remains an open recovery decision.
+
+| Design scenario | Expected result and evidence to obtain |
+| --- | --- |
+| Change or interrupt the model provider during reading (R3–R4). | The coordinator uses the same application contract, preserves completed chapters, and identifies the first pending part. Review the dependency boundary and exercise the provider contract with controlled outcomes. |
+| Model output proposes an action awaiting a user decision (R3, R5). | The coordinator awaits the follow-up instruction for reading, the authorization for R5 search, or the later decision to adopt a finding, as applicable. Walk through those transitions and the separate relevance-search trigger in R2. |
+| Network search is unavailable during research (R4–R5). | Saved results remain accessible through the workspace and the research outcome identifies what is pending. Exercise the workflow with an unavailable search adapter. |
+| An edit is saved, its version save fails, and another edit follows (R6–R7). | Retrying the original version request uses its captured state. Delivery uses the version selected by the user. Review the storage and delivery contracts and verify across a restart. |
+| Transfer a saved project between compatible installations (R8). | The imported copy restores saved activity, provenance, and document versions through workspace records and files. Verify the round trip independently of local execution checkpoints. |
+
+The scenarios describe expected behavior. Runtime verification is pending.
+Revisit the affected boundaries during detailed design if a required workflow
+forces a provider, format, or orchestration detail into project rules, or if
+recovery evidence exposes a gap in the storage and coordination contracts.
+See [components and interfaces](components-and-interfaces.md) for responsibilities
+and open recovery decisions and [requirements traceability](../requirements/traceability.md)
+for planned checks.
+
+The pattern is described in [Alistair Cockburn's Hexagonal Architecture (2005)](https://alistair.cockburn.us/hexagonal-architecture).
+
 ## 2. Project work, conversations, and workflow state
 
 The application's local workspace is the authoritative record of saved work. Project records contain the academic purpose, references to incorporated files, saved reading analyses, other advances, document versions, and the information needed to continue from the saved point. Each conversation retains its own history and links to the work carried out there. When the user asks to recover work from another conversation, the application selects the relevant material from the active project and preserves its provenance. This supports R3, R4, and R8.
