@@ -1,146 +1,209 @@
 # Study and Research AI Assistant Documentation
 
-The Study and Research AI Assistant is a personal application for academic
-study and research. This documentation describes its scope, expected behavior,
-design, and verification plan.
+Documentation version 1.0 records the accepted analysis and design reference
+for the Study and Research AI Assistant.
+
+The assistant is a personal application for academic study and research.
+This documentation describes its scope, requirements, use cases, architecture,
+information model, user interface, and verification strategy.
+
+The fifth analysis and design iteration is complete.
+Architecture version 1.0 is the structural reference for the manual refactor.
 
 For installation, configuration, and usage, see the
 [repository README](../README.md).
 
-## Iteration 1 — Closure
-
-The first analysis and design iteration is complete for the scope described by
-requirements R1–R8.
-
-It established the product scope, functional requirements, architecture,
-component responsibilities, and initial diagrams.
-
-These artifacts provide the reference for subsequent analysis, design,
-implementation, and verification.
-
 ## Product and requirements
 
-- [Purpose and scope](product/purpose-and-scope.md) — Product purpose, context of use, and boundaries.
-- [Functional specification](requirements/functional-specification.md) — Requirements R1–R8, acceptance criteria, operating conditions, and failure behavior.
-- [Use-case catalog](requirements/use-cases-guide.md) — Twelve use cases and their relationships to the requirements.
+- [Purpose and scope](product/purpose-and-scope.md) — Academic purpose, context of use, and product boundaries.
+- [Functional specification](requirements/functional-specification.md) — Requirements R1–R10, acceptance criteria, operating conditions, and failure behavior.
+- [Use-case catalog](requirements/use-cases-guide.md) — UC-01–UC-14, user goals, and related workflows.
 
 ## Architecture and design
 
-- [Architecture](design/architecture.md) — Application organization, dependency rules, design principles, persistence, and architectural evaluation.
-- [Components and interfaces](design/components-and-interfaces.md) — Module responsibilities, logical information model, operation contracts, and recovery decisions.
-- [Source-code organization](design/source-code-organization.md) — Target packages, modules, files, naming conventions, and dependency rules.
-- [Diagram guide](design/diagram-guide.md) — Diagram catalog, reading conventions, and relationships between views.
+- [Architecture](design/architecture.md) — Modular organization, dependency rules, SOLID principles, selected patterns, persistence, and evaluation.
+- [Components and interfaces](design/components-and-interfaces.md) — Responsibilities, information model, application contracts, and recovery decisions.
+- [Source-code organization](design/source-code-organization.md) — Target packages, files, naming conventions, and dependency boundaries.
+- [User interface](design/user-interface.md) — Project navigation, conversation, document actions, provider controls, and presentation state.
+- [Diagram guide](design/diagram-guide.md) — Diagram catalog, purposes, and reading conventions.
 
 ## Verification
 
 - [Verification strategy](design/verification-strategy.md) — Unit tests, integration tests, contract scenarios, application-level checks, and evidence reporting.
-- [Requirements traceability](requirements/traceability.md) — Relationships between requirements, use cases, modules, contracts, diagrams, scenarios, and verification evidence.
+- [Requirements traceability](requirements/traceability.md) — Relationships between requirements, use cases, contracts, modules, diagrams, scenarios, and evidence.
+
+## Iteration 1 — Closure
+
+The first analysis and design iteration established the scope represented by
+requirements R1–R8.
+
+It recorded the product purpose, functional behavior, architecture,
+component responsibilities, and initial diagrams.
+
+These artifacts provided the reference for subsequent refinement.
 
 ## Iteration 2 — Closure
 
-The second analysis and design iteration is complete for requirements R1–R8.
+The second iteration specified UC-01–UC-12, refined the logical information
+model, and connected requirements to use cases, design, and planned checks.
 
-It specified twelve use cases, refined the logical information model, and
-connected the requirements to use cases, design, and planned checks.
-
-- [Project work and sources](design/diagrams/entity-relationship/project-work-and-sources.md) — Projects, conversations, incorporated sources, activities, results, and provenance.
+- [Project work and sources](design/diagrams/entity-relationship/project-work-and-sources.md) — Projects, conversations, sources, activities, results, and provenance.
 - [Working documents and versions](design/diagrams/entity-relationship/working-documents-and-versions.md) — Working documents, version requests, retained captures, and saved versions.
 
-The iteration carried forward detailed recovery decisions and the evidence
-needed to verify storage, transfer, document generation, and diagram rendering.
-
-The commit that introduces its closure identifies the second-iteration
-documentation baseline.
+Recovery mechanisms and implementation evidence carried forward into
+subsequent work.
 
 ## Iteration 3 — Closure
 
-The third analysis and design iteration is complete.
+The third iteration established the architectural draft for the manual
+refactor.
 
-It develops the R1–R8 baseline into an accepted architectural draft for the
-manual refactor. The draft defines the modular organization, technical
-boundaries, source-code conventions, selected design techniques, and
-verification approach.
+It defined functional modules, Ports and Adapters, source-code conventions,
+SOLID review criteria, selected design techniques, and the verification
+approach.
 
-### Architectural organization
+The draft assigned responsibilities to projects, source documents,
+conversations, activities, work results, working documents, research,
+and project transfer.
 
-The assistant is organized as a local modular application using Ports and
-Adapters at its technical boundaries.
+Application services coordinate operations through contracts.
+Adapters translate those contracts into technical capabilities.
+Dependency composition connects the concrete implementations.
 
-Functional responsibilities are assigned to the following modules.
+User interface refinement and detailed operation mechanisms carried forward.
+
+## Iteration 5 — Closure and documentation version 1.0
+
+The fifth iteration consolidates architecture version 1.0 and the agreed
+user interface into documentation version 1.0.
+
+The requirements now cover R1–R10, the catalog contains UC-01–UC-14,
+and the verification strategy identifies VS-01–VS-33.
+
+### Accepted architecture
+
+The assistant uses a local modular organization with Ports and Adapters
+at its technical boundaries.
 
 | Module | Responsibility |
 | --- | --- |
-| `projects` | Academic-purpose verification, project creation, and creation recovery. |
-| `source_documents` | Relevance evaluation, incorporation, and source availability. |
-| `conversations` | Conversations and their ordered histories. |
-| `activities` | Reading, comparisons, saved progress, and continuation. |
-| `work_results` | Saved results, provenance, source locations, and dependencies. |
-| `working_documents` | Document creation, editing, versioning, and delivery. |
+| `projects` | Purpose verification, creation, and creation recovery. |
+| `source_documents` | Relevance, incorporation, source access, and deletion under its defined policy. |
+| `conversations` | Conversations and ordered histories. |
+| `activities` | Reading, comparisons, progress, and continuation. |
+| `work_results` | Saved results, provenance, locations, and dependencies. |
+| `working_documents` | Creation, editing, versioning, viewing, generation, and deletion under its defined policy. |
 | `research` | Research questions, authorization, findings, and adoption. |
 | `project_transfer` | Consistent export, verified restoration, and independent copies. |
 
-Related entities are grouped according to their functional responsibility,
-lifecycle, and consistency requirements.
-
-Application services coordinate operations through explicit contracts.
-Adapters translate those contracts to concrete technologies and are grouped
-by capability, including SQLite, language models, filesystem access, search,
-and document generation.
+Related models are grouped according to responsibility, lifecycle,
+and consistency needs.
 
 Shared storage mechanisms reside in `storage/`.
-Technical capabilities reside in `providers/`, with a separate package for
-each language-model provider.
+Technical capabilities reside in `providers/`.
+Each language-model provider has its own client and settings package.
 
-### Design principles and techniques
+The selected implementation techniques include a model-client factory,
+explicit dependency injection, adapters, and repository contracts.
 
-The accepted draft applies SOLID as criteria for reviewing responsibilities,
-extension points, contract behavior, interface scope, and dependency direction.
+SOLID guides review of responsibilities, extension points, substitution,
+consumer interfaces, and dependency direction.
 
-The selected techniques include the following.
+### Accepted interface
 
-- A factory function for constructing the selected language-model client.
-- Explicit dependency injection for assembling services and collaborators.
-- Adapters for translating application contracts to technical capabilities.
-- Repository contracts and SQLite implementations for module persistence.
+The interface provides a sidebar and a main conversation or document area.
 
-Resource lifecycle and transaction coordination are developed with their
-concrete operation contracts.
+- The sidebar presents project selection and creation.
+- Options provide navigation and general provider controls.
+- Documents becomes visible when a project is selected.
+- The document list groups incorporated sources and working documents.
+- Each document provides View, Download, and Delete actions.
+- View opens document detail within the main area.
+- Source download retrieves the stored file.
+- Working-document download generates the selected state under R7.
+- Deletion requires confirmation and follows its application policy.
+- Provider selection applies to subsequent model-assisted requests.
+- Provider testing appears beside that selection and identifies the tested
+  provider and observed result.
 
-LangGraph remains a candidate for coordination and local execution recovery.
-Application services retain responsibility for academic rules, user decisions,
-and persistent actions.
+Presentation state retains conversation context and message drafts across
+view changes. Project changes update the displayed content and clear the
+previous document selection.
 
-### Verification and traceability
+### Requirements and use cases added
 
-The verification strategy selects pytest and defines unit, integration,
-shared-contract, and application-level checks.
+| Requirement | Use case | Scope |
+| --- | --- | --- |
+| R9 | UC-13. Browse and Manage Project Documents | Contextual navigation, listing, viewing, downloading, and confirmed deletion. |
+| R10 | UC-14. Select and Test a Model Provider | General provider selection and integrated diagnostics. |
 
-Scenarios VS-01–VS-19 connect representative requirement behavior to planned
-verification. The traceability matrix also covers architectural decisions,
-shared failure behavior, and pending evidence.
+The corresponding specifications identify the deletion and provider-change
+policies requiring detailed definition.
 
-The diagram catalog contains nine files and eleven Mermaid blocks, including
-the application-boundary view added in this iteration.
+### Verification coverage
 
-### Continuity
+The strategy defines unit, integration, shared-contract, and application-level
+verification.
 
-The accepted architectural draft provides the basis for implementing and
-checking the assistant in increments.
+VS-01–VS-19 cover creation, admission, academic work, document production,
+research, and transfer.
 
-The following work carries forward.
+VS-20–VS-33 extend coverage to document navigation and actions,
+presentation context, provider selection, and diagnostics.
 
-- Refine the user interface structure and interactions.
-- Define concrete contract signatures, results, errors, and retry behavior.
-- Implement the documented models and their persistence.
-- Resolve recovery representations and transaction boundaries.
-- Select and verify search and document-generation implementations.
-- Evaluate resource lifecycles and orchestration needs.
-- Record execution evidence against the requirements and contracts.
+The diagram catalog contains ten files and twelve Mermaid blocks.
+It includes the application-boundary view and the project-document navigation
+and actions flowchart.
+
+Execution evidence is recorded against the revision, setup, procedure,
+observed result, and limitations of each check.
+
+### Work enabled by this closure
+
+The accepted reference supports implementing the assistant manually in
+verifiable increments.
+
+The initial increment develops project models, application contracts,
+creation services, and their persistence and verification.
+
+Subsequent increments implement source admission, resumable work,
+document production, research, transfer, and their UI interactions.
+
+Model implementation follows the documented concepts and relationships.
+SQLite representation and operation mechanisms are developed with the
+corresponding persistence contracts.
+
+### Detailed decisions carried forward
+
+The following decisions remain explicit.
+
+- Concrete signatures, result types, errors, and recovery representations.
+- Confirmation boundaries and coordination across repositories and files.
+- Source-deletion effects on saved results, activities, and provenance.
+- Working-document deletion effects on captures and saved versions.
+- Provider changes during running and recoverable academic requests.
+- Controls for creating and selecting multiple conversations.
+- Placement of project import and export controls.
+- Detailed previews and saved-version selection.
+- Selection and verification of search and generation implementations.
+- Resource lifecycles and evaluation of LangGraph for concrete coordination
+  and recovery needs.
+
+These decisions are resolved with their affected contracts and checks.
 
 The [open recovery decisions](design/components-and-interfaces.md#open-recovery-decisions),
-[architecture continuity](design/architecture.md#8-detailed-design-and-continuity),
-and [pending evidence](requirements/traceability.md#pending-evidence)
-identify the remaining questions and verification needs.
+[architecture continuity](design/architecture.md#9-detailed-design-and-continuity),
+and [verification completeness decisions](requirements/traceability.md#decisions-affecting-verification-completeness)
+identify their scope.
 
-Implementation evidence records the revision, setup, procedure, observed
-result, and limitations of each executed check.
+## Documentation baseline and implementation evidence
+
+The commit incorporating this closure identifies the documentation
+version 1.0 baseline in `docs/general`.
+
+The [pending evidence](requirements/traceability.md#pending-evidence)
+is updated as verification is performed.
+
+Changes affecting requirements, contracts, module boundaries, UI behavior,
+or technical implementations trigger review of their related documentation
+and evidence.
