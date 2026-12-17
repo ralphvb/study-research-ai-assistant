@@ -55,59 +55,131 @@ subsequent work.
 
 ## Iteration 3 — Closure
 
-The third iteration established the architectural draft for the manual
-refactor.
+The third iteration documented the proposed use of Ports and Adapters
+within the local modular application.
 
-It defined functional modules, Ports and Adapters, source-code conventions,
-SOLID review criteria, selected design techniques, and the verification
-approach.
+It identified the application core, its academic rules, inbound operations,
+outbound capabilities, and technical adapters.
 
-The draft assigned responsibilities to projects, source documents,
-conversations, activities, work results, working documents, research,
-and project transfer.
+The decision compared this organization with direct calls to concrete
+integrations and established scenarios for evaluating the boundaries against
+R1–R8.
 
-Application services coordinate operations through contracts.
-Adapters translate those contracts into technical capabilities.
-Dependency composition connects the concrete implementations.
+Application control over user decisions and persistent effects remained
+explicit. The workspace retained its role as the authoritative record
+of saved academic work.
 
-User interface refinement and detailed operation mechanisms carried forward.
+LangGraph remained a candidate for coordination and local execution recovery.
+Detailed source-code organization and runtime verification carried forward.
 
-## Iteration 5 — Closure and documentation version 1.0
+## Iteration 4 — Closure
 
-The fifth iteration consolidates architecture version 1.0 and the agreed
-user interface into documentation version 1.0.
+The fourth iteration developed the architectural proposal into an accepted
+draft of the assistant's source-code organization.
 
-The requirements now cover R1–R10, the catalog contains UC-01–UC-14,
-and the verification strategy identifies VS-01–VS-33.
+It connected documented responsibilities to Python packages, functional
+modules, model files, services, contracts, adapters, and tests.
 
-### Accepted architecture
+### Modular organization
 
-The assistant uses a local modular organization with Ports and Adapters
-at its technical boundaries.
+The iteration examined Magento, Laravel, and Django as references for
+functional modularity, project conventions, and dependency composition.
+
+The assistant adopted its own organization within the local application
+and Ports and Adapters boundaries.
+
+Modules group related concepts according to responsibility, lifecycle,
+consistency, and collaboration.
 
 | Module | Responsibility |
 | --- | --- |
-| `projects` | Purpose verification, creation, and creation recovery. |
-| `source_documents` | Relevance, incorporation, source access, and deletion under its defined policy. |
+| `projects` | Academic-purpose verification, creation, and creation recovery. |
+| `source_documents` | Relevance evaluation, incorporation, and source availability. |
 | `conversations` | Conversations and ordered histories. |
 | `activities` | Reading, comparisons, progress, and continuation. |
 | `work_results` | Saved results, provenance, locations, and dependencies. |
-| `working_documents` | Creation, editing, versioning, viewing, generation, and deletion under its defined policy. |
+| `working_documents` | Creation, editing, versioning, and delivery. |
 | `research` | Research questions, authorization, findings, and adoption. |
 | `project_transfer` | Consistent export, verified restoration, and independent copies. |
 
-Related models are grouped according to responsibility, lifecycle,
-and consistency needs.
+Each principal model receives a descriptive filename.
+Related entities can share a functional module, including activity steps
+and inputs within `activities`, and version requests, snapshots, and saved
+versions within `working_documents`.
 
-Shared storage mechanisms reside in `storage/`.
-Technical capabilities reside in `providers/`.
-Each language-model provider has its own client and settings package.
+The responsible module's services coordinate its operations and collaborate
+through public application operations or explicit capability contracts.
 
-The selected implementation techniques include a model-client factory,
-explicit dependency injection, adapters, and repository contracts.
+### Package and naming conventions
 
-SOLID guides review of responsibilities, extension points, substitution,
-consumer interfaces, and dependency direction.
+The target implementation uses the `sr_assistant` package.
+
+- Named model files represent individual concepts.
+- `services.py` coordinates application operations.
+- `contracts.py` declares capabilities required by consumers.
+- `adapters/` groups implementations by technology or capability.
+- Adapter groups include `sqlite/`, `llm/`, `filesystem/`, `search/`,
+  and `generator/`.
+- Shared persistence mechanisms reside in `storage/`.
+- Technical capabilities reside in `providers/`.
+- Each language-model provider retains its own package with client and
+  settings files.
+- `dependencies.py` constructs and connects application collaborators.
+
+The naming refinement established `generator/` for document generation and
+`research/adapters/search/external.py` for the research-search adapter.
+
+### Design principles and patterns
+
+The iteration examined design patterns and their application to the assistant.
+
+The selected techniques were the following.
+
+- A factory function for constructing the selected language-model client.
+- Explicit dependency injection for assembling services and collaborators.
+- Adapters for translating application contracts to technical capabilities.
+- Repository contracts and SQLite implementations for module persistence.
+
+SOLID became a set of review criteria for responsibility, extension,
+substitution, consumer interfaces, and dependency direction.
+
+Factory Method, Abstract Factory, Singleton, and Unit of Work were examined
+as candidates whose adoption depends on a concrete construction, lifecycle,
+or coordination need.
+
+### Verification organization
+
+Pytest was selected for unit and integration testing.
+
+Unit tests exercise model rules and service decisions with controlled
+collaborators. Integration tests examine concrete persistence and technical
+behavior.
+
+Shared contract scenarios examine substitutable implementations.
+Evidence about durable storage and recovery requires the corresponding
+integration checks.
+
+The iteration also introduced the application-boundary component view
+and connected source-code organization and verification to the existing
+requirements and contracts.
+
+### Continuity
+
+The architectural organization was accepted as a draft.
+
+User interface structure, concrete recovery representations, transaction
+coordination, and implementation verification carried forward.
+
+The documented models provide the basis for implementing the corresponding
+Python classes and persistence contracts.
+
+## Iteration 5 — Closure and documentation version 1.0
+
+The fifth iteration refined the UI package and its interactions and
+consolidated architecture version 1.0 into documentation version 1.0.
+
+The requirements now cover R1–R10, the catalog contains UC-01–UC-14,
+and the verification strategy identifies VS-01–VS-33.
 
 ### Accepted interface
 
@@ -130,6 +202,21 @@ Presentation state retains conversation context and message drafts across
 view changes. Project changes update the displayed content and clear the
 previous document selection.
 
+### UI package refinement
+
+The accepted organization assigns UI responsibilities to the following areas.
+
+| Area | Responsibility |
+| --- | --- |
+| `app.py` and `session.py` | Screen composition and contextual presentation state. |
+| `sidebar/projects.py` | Project selection and creation. |
+| `sidebar/options/` | View navigation and provider selection and testing. |
+| `conversation/` | History, request composition, attachments, and decisions. |
+| `project_files/` | Grouped lists, shared actions, document detail, and return navigation. |
+
+Application services determine academic behavior and persistent effects.
+The UI presents their outcomes and obtains the required user decisions.
+
 ### Requirements and use cases added
 
 | Requirement | Use case | Scope |
@@ -137,13 +224,13 @@ previous document selection.
 | R9 | UC-13. Browse and Manage Project Documents | Contextual navigation, listing, viewing, downloading, and confirmed deletion. |
 | R10 | UC-14. Select and Test a Model Provider | General provider selection and integrated diagnostics. |
 
-The corresponding specifications identify the deletion and provider-change
-policies requiring detailed definition.
+Source and working-document services acquired the corresponding access
+and deletion responsibilities.
+
+The specifications identify deletion and provider-change policies requiring
+detailed definition.
 
 ### Verification coverage
-
-The strategy defines unit, integration, shared-contract, and application-level
-verification.
 
 VS-01–VS-19 cover creation, admission, academic work, document production,
 research, and transfer.
@@ -152,11 +239,11 @@ VS-20–VS-33 extend coverage to document navigation and actions,
 presentation context, provider selection, and diagnostics.
 
 The diagram catalog contains ten files and twelve Mermaid blocks.
-It includes the application-boundary view and the project-document navigation
-and actions flowchart.
+The project-document navigation and actions flowchart complements the
+application-boundary view and existing information and workflow diagrams.
 
-Execution evidence is recorded against the revision, setup, procedure,
-observed result, and limitations of each check.
+The traceability matrix connects R1–R10, UC-01–UC-14, application contracts,
+target components, and verification scenarios.
 
 ### Work enabled by this closure
 
@@ -200,6 +287,9 @@ identify their scope.
 
 The commit incorporating this closure identifies the documentation
 version 1.0 baseline in `docs/general`.
+
+Executed checks identify the implementation revision, setup, procedure,
+observed result, and limitations.
 
 The [pending evidence](requirements/traceability.md#pending-evidence)
 is updated as verification is performed.
