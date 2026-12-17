@@ -1,52 +1,217 @@
 # Diagram Guide
 
-These diagrams illustrate selected relationships and workflows of the Study and Research AI Assistant. The [functional specification](../requirements/functional-specification.md) defines the requirements. [Components and interfaces](components-and-interfaces.md) provides the information model and operation contracts.
+These diagrams illustrate selected responsibilities, relationships, and
+workflows of architecture version 1.0.
+
+The [functional specification](../requirements/functional-specification.md)
+defines R1–R10.
+The [use-case catalog](../requirements/use-cases-guide.md) describes UC-01–UC-14.
+
+The [architecture](architecture.md) defines organization and dependencies.
+[Components and interfaces](components-and-interfaces.md) defines the
+information model and operation contracts.
+
+[Source-code organization](source-code-organization.md) assigns responsibilities
+to packages and files.
+The [UI specification](user-interface.md) defines navigation and interaction.
+
+## Diagram catalog
 
 | Diagram | What it explains | Requirements |
 | --- | --- | --- |
-| [Project Work and Sources — Conceptual Class Diagram](diagrams/class/project-work-and-sources.md) | How results remain connected to their originating conversations and source documents. | R3, R4 |
-| [Document Admission and Reading Confirmation — Sequence Diagram](diagrams/sequence/document-admission-and-reading-confirmation.md) | What happens between attaching a document and starting its reading analysis. | R2, R3 |
-| [Reading Analysis by Chapter — Flowchart](diagrams/flowchart/reading-analysis-by-chapter.md) | How the assistant works through the requested scope of one document and resumes from saved progress. | R3, R4 |
-| [Document Version Recovery — State Diagram](diagrams/state/document-version-recovery.md) | What happens when saving a requested version fails and the user retries. | R6 |
-| [Project Import and Duplicate Handling — Flowchart](diagrams/flowchart/project-import-and-duplicate-handling.md) | How a project becomes available after import and how the assistant handles an existing copy. | R8 |
-| [External Research and Source Adoption — Flowchart](diagrams/flowchart/external-research-and-source-adoption.md) | Where the user decides whether to search and whether to incorporate a finding. | R5 |
-| [Project Work and Sources — Logical Entity–Relationship Diagram](diagrams/entity-relationship/project-work-and-sources.md) | How activities, saved results, and source references support resumption across conversations and after import. | R3, R4, R8 |
-| [Working Documents and Versions — Logical Entity–Relationship Diagram](diagrams/entity-relationship/working-documents-and-versions.md) | How working documents, version requests, and captured states support version recovery and document delivery. | R6, R7 |
+| [Application Boundaries — Component View](diagrams/components/application-boundaries.md) | Responsibilities and dependencies between UI, application operations, models, contracts, adapters, storage, and providers. | R1–R10 |
+| [Project Work and Sources — Conceptual Class Diagram](diagrams/class/project-work-and-sources.md) | Relationships between projects, conversations, source documents, and saved results. | R3, R4 |
+| [Document Admission and Reading Confirmation — Sequence Diagram](diagrams/sequence/document-admission-and-reading-confirmation.md) | Admission, saving, and the subsequent instruction that begins reading. | R2, R3 |
+| [Reading Analysis by Chapter — Flowchart](diagrams/flowchart/reading-analysis-by-chapter.md) | Requested scope, processing, saved results, and continuation. | R3, R4 |
+| [Document Version Recovery — State Diagram](diagrams/state/document-version-recovery.md) | Retained state and retry of an explicit version request. | R6 |
+| [Project Import and Duplicate Handling — Flowchart](diagrams/flowchart/project-import-and-duplicate-handling.md) | Validation, restoration, and independent imported copies. | R8 |
+| [External Research and Source Adoption — Flowchart](diagrams/flowchart/external-research-and-source-adoption.md) | Search authorization and the later adoption decision. | R5 |
+| [Project Document Navigation and Actions — Flowchart](diagrams/flowchart/project-document-navigation-and-actions.md) | Contextual document access and View, Download, and Delete actions. | R9, R7 for generated copies |
+| [Project Work and Sources — Logical Entity–Relationship Diagram](diagrams/entity-relationship/project-work-and-sources.md) | Saved activities, results, provenance, and relationships supporting continuation and transfer. | R3, R4, R8 |
+| [Working Documents and Versions — Logical Entity–Relationship Diagram](diagrams/entity-relationship/working-documents-and-versions.md) | Working documents, version requests, captures, and saved versions. | R6, R7 |
 
 ## Reading conventions
 
-Each diagram has an English title, an editable Mermaid block, and a short guide to its scope or key decisions. The conceptual class diagram uses **WorkResult** for saved advances and **SourceDocument** for documents incorporated into the project.
+Each diagram file contains an English title, editable Mermaid content,
+and an explanation of its scope.
+
+The catalog contains ten diagram files and twelve Mermaid blocks.
+The project work and sources ER model uses three blocks to describe related
+parts of one logical model.
+
+`WorkResult` identifies saved advances.
+`SourceDocument` identifies incorporated sources.
+
+Each view selects the relationships relevant to its question.
+Its text and referenced contracts define applicable rules and omitted detail.
+
+## Views and their relationship
+
+| View | Question |
+| --- | --- |
+| Application boundaries | Which responsibilities consume contracts and which implement technical capabilities? |
+| Conceptual information | What concepts exist and how are they related? |
+| Interaction | Which participants collaborate during an operation? |
+| Processing flow | Which decisions and steps occur within the selected scope? |
+| State | How does a request progress and recover? |
+| Logical data | Which records and integrity rules support saved work? |
+| Document interaction | How does project context determine access and document actions? |
+
+Module ownership is defined in
+[components and interfaces](components-and-interfaces.md#11-functional-modules).
+
+The directory tree is defined in
+[source-code organization](source-code-organization.md).
+
+An architectural participant can be realized through several classes,
+functions, and files.
 
 ## How to read the diagrams
 
+### Application Boundaries — Component View
+
+Start with the UI and its dependency on application operations.
+
+Locate the models and capability contracts consumed by services.
+Then follow the implementations that use storage and providers.
+
+Solid arrows show dependency directions.
+The dashed arrow shows contract implementation.
+
+Dependency composition constructs and connects participants.
+At runtime, application operations invoke supplied implementations through
+their contracts.
+
+General provider selection and diagnostics are application capabilities
+available through this boundary.
+
 ### Project Work and Sources — Conceptual Class Diagram
 
-Start with a `WorkResult` and follow its links to the conversation where it originated and the documents that support it. These links explain how another conversation in the same project can retrieve the result and identify where it came from.
+Start with a result and follow its originating conversation and supporting
+documents.
+
+The relationships explain how another conversation in the project retrieves
+the result with its provenance.
+
+A reading result concerns one source.
+A comparison can use several sources and saved analyses.
 
 ### Document Admission and Reading Confirmation — Sequence Diagram
 
-Read from the attachment submission through the relevance decision and successful save. Then locate the separate user instruction that starts the reading analysis after the assistant offers to begin.
+Follow attachment submission, relevance evaluation, and successful saving.
+
+The file and project association are confirmed before reading is offered.
+A separate user instruction starts reading, including when the attachment
+message originally requested analysis.
+
+The workflow coordinator represents the responsible application services.
 
 ### Reading Analysis by Chapter — Flowchart
 
-Follow how the assistant works through the requested material and saves progress as it completes each part. On resumption, find the first pending part and follow how the assistant brings previously saved results into the explanation.
+Start with the multiple-document check before extraction.
+
+Follow how requested scope and saved progress determine the next part.
+
+Results retain sources and coverage.
+Continuation after completed chapters 1 and 2 identifies chapter 3 as pending
+and uses earlier saved results.
 
 ### Document Version Recovery — State Diagram
 
-Follow the states of one explicit version request. The retry path returns to the state captured for that request. A new version request captures the state selected at the time of the new request.
+The states concern one explicit version request.
+
+Follow capture before saving and retry using that retained state.
+
+A failed request after edit 5 retains its capture when edit 6 is later saved.
+A new request captures the state selected for that new request.
 
 ### Project Import and Duplicate Handling — Flowchart
 
-Start at file selection and follow the checks that make the restored project available. If the project already exists at the destination, follow the branch that creates an independent copy and assigns the next available copy name.
+Follow compatibility, content, and reference verification.
+
+An existing destination project leads to an independent imported identity
+and the next available copy name.
+
+Availability follows verified restoration.
+The operation contract also defines retry after restoration completes
+before confirmation is delivered.
 
 ### External Research and Source Adoption — Flowchart
 
-Locate the two decisions made by the user. The first authorizes the external search. The second follows the review of the findings and determines whether to incorporate a contribution and add its bibliographic reference.
+Locate the authorization to search and the later approval to adopt.
+
+The adoption decision concerns the contribution and its bibliographic
+reference.
+
+Declined findings remain available in the conversation.
+Admission search follows R2 and its own contract.
+
+### Project Document Navigation and Actions — Flowchart
+
+Start with project selection and the visibility of Documents.
+
+The selected project determines its source and working-document groups.
+
+Selecting an item reveals View, Download, and Delete.
+View provides available content.
+Download retrieves a stored source or generates a working-document copy.
+
+Delete identifies the target and effects before confirmation.
+The verified outcome determines list refresh and selection updates.
+
+Deletion policies and recovery details are defined in the corresponding
+application contracts.
 
 ### Project Work and Sources — Logical Entity–Relationship Diagram
 
-Start with `Project` and follow the links to its conversations, sources, and `Activity` records. The second view shows how reading steps and comparison inputs support resumption. The third view shows how a saved result retains its sources, passage locations, and the analyses it used.
+The first block shows ownership, originating conversations, sources,
+activities, and results.
+
+The second shows reading steps and selected comparison inputs.
+
+The third shows sources, locations, and the input analyses actually used
+by a saved result.
+
+Integrity rules keep references within their project.
+Independent-copy import reconstructs them within the restored copy.
 
 ### Working Documents and Versions — Logical Entity–Relationship Diagram
 
-Start with `WorkingDocument` and follow `VersionRequest` to `DocumentSnapshot`. The snapshot preserves the content and presentation captured for that request and supports the resulting `SavedVersion`. For document delivery, the user can select the current working document or the snapshot associated with a saved version.
+Follow the working document, version request, retained capture, and
+saved version.
+
+The request retains its capture for retry.
+A saved version references its snapshot directly for retrieval and transfer.
+
+Delivery uses the current document or the selected version's capture.
+
+## Provider interaction references
+
+General provider selection and diagnostics are specified in
+[UC-14](../requirements/use-cases/uc-14-select-and-test-a-model-provider.md)
+and the [provider contracts](components-and-interfaces.md#9-select-and-test-the-general-model-provider).
+
+These references define pending and running presentation, diagnostic outcomes,
+and association between a result and the provider tested.
+
+Continuation of running or recoverable academic requests after a provider
+change remains an explicit contract decision.
+
+## Review and verification
+
+Review each view against requirements, contracts, and related representations.
+
+Check responsibilities, relationship meanings, cardinalities, decision points,
+and recovery paths within the declared scope.
+
+Rendering verification covers all twelve Mermaid blocks in GitHub and
+the VS Code Markdown preview.
+
+Record the documentation revision, environment, observed result, and
+rendering limitations.
+
+Runtime checks examine implemented behavior.
+The [verification strategy](verification-strategy.md) defines the approach.
+
+The [traceability matrix](../requirements/traceability.md) records requirement,
+design, scenario, and evidence relationships.

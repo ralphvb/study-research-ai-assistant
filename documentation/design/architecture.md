@@ -2,125 +2,487 @@
 
 ## Architecture
 
-The assistant is a modular application that runs on the user's computer. Each installation maintains its own workspace. The architecture supports academic study and research across multiple conversations, preserves saved work after a restart, and allows the user to transfer a project to another compatible installation.
+The assistant is a modular application that runs on the user's computer.
+Each installation maintains its own workspace.
 
-The document follows the [product purpose and scope](../product/purpose-and-scope.md) and the [functional specification](../requirements/functional-specification.md). Requirement identifiers below refer to that specification.
+The architecture supports academic study and research across conversations,
+preserves saved work after restart, and allows manual transfer of a saved
+project to another compatible installation.
+
+Architecture version 1.0 is accepted as the structural reference for the
+manual refactor. It consolidates the modular design, technical boundaries,
+source-code conventions, and agreed user interface organization.
+
+Concrete recovery representations, transaction mechanisms, deletion policies,
+and selected interaction details carry forward into implementation design.
+
+This document follows the [product purpose and scope](../product/purpose-and-scope.md)
+and [functional specification](../requirements/functional-specification.md).
+Requirement identifiers refer to R1–R10.
+
+The [user interface](user-interface.md) describes the agreed screens,
+navigation, document actions, and general provider controls.
 
 ## 1. Application organization
 
-The user installs and opens one application. Its interface, workflow coordination, and workspace management are parts of that installation. The application uses configured model and search services when a task needs them. A separate application service was considered. It would let the interface and the service operate independently, with additional setup and a communication boundary to manage. A modular local application fits the personal-use workflow and keeps project operations available through one interface. This decision applies across R1–R8.
+The assistant is organized as a local modular application, or modular
+monolith. Its interface, application services, and workspace management
+operate within one installation.
 
-| Area | Responsibility |
-| --- | --- |
-| Interface | Lets the user work with projects and conversations, give confirmations, and import or export a project. Shows the actual outcome of each request. |
-| Workflow coordination | Applies project rules, checks prerequisites, handles user decisions, and determines when a requested operation can proceed. |
-| Workspace storage | Preserves project records, conversation histories, document files, saved work, and document versions. |
-| Model integration | Provides the model configured for the installation with the material needed for the current task and returns its interpretation or drafted content. |
-| Search integration | Retrieves external material for relevance evaluation and authorized research. |
+Functional modules administer related concepts and expose application
+operations. SQLite and managed local files provide the shared workspace.
+
+A separate application service was considered. It would allow the interface
+and service to operate independently, with additional setup and a communication
+boundary to manage.
+
+The local modular organization fits the personal-use workflow and provides
+one installation through which the user manages academic work.
 
 ### 1.1 Architectural pattern — Ports and Adapters
 
-**Status.** Proposed for adoption. This decision covers internal dependencies
-in the local modular application.
+Ports and Adapters organizes the boundaries between the application core
+and technical integrations.
 
-The application core owns academic rules and coordinates use cases. Its inbound
-ports express the operations initiated through the interface. Its outbound
-ports express the capabilities needed by those operations. Technology-specific
-adapters translate requests and results at these boundaries. The core depends
-on application contracts, and adapters depend on those contracts to use or
-implement them. Contracts express project concepts and operation outcomes,
-including interruption and pending work where applicable.
+The core owns academic rules and coordinates application operations.
+Its inbound ports are the operations exposed through application services.
+Its outbound ports express the capabilities those operations require.
 
-| Participant | Responsibility in the assistant |
+Adapters translate requests, results, and errors between application
+contracts and concrete technologies.
+
+Contracts use application concepts and describe outcomes, including pending
+work and interruption where applicable.
+
+| Participant | Responsibility |
 | --- | --- |
-| Inbound adapter | The user interface translates requests, attachments, and confirmations into application operations and displays their outcomes. |
-| Application core | The workflow coordinator and academic rules enforce project scope, operation order, user decisions, and conditions for confirming saved effects. |
-| Outbound adapters | Workspace storage, document extraction, model access, Internet search, and document generation provide capabilities through application contracts. The workspace storage boundary covers records and their associated files. |
-| Project transfer | The application controls selection, import validation, copy identity, and availability. Package handling and storage operations provide the technical capabilities used by those workflows. |
+| User interface | Translate requests, attachments, selections, and decisions into application operations and present their outcomes. |
+| Application services | Apply rules, check prerequisites, coordinate collaborators, and determine when an operation can proceed or be confirmed. |
+| Domain models | Represent project concepts and protect their applicable invariants. |
+| Outbound contracts | Describe the capabilities required by consumers, including inputs, outcomes, and relevant guarantees. |
+| Technical adapters | Implement capabilities using storage, model providers, document readers, search, and generation. |
+| Dependency composition | Construct services and connect their selected implementations. |
 
-A local modular design with direct calls from the coordinator to concrete
-integrations was also considered. Both options can run in one installation and
-implement R1–R8. Direct calls have less mapping overhead at first. They also
-make provider responses, format-specific errors, and storage details more
-likely to influence workflow logic. Ports and Adapters places those translations
-at boundaries where the technologies or failure modes vary. It also lets a
-verification driver exercise a workflow with controlled integration outcomes.
-The cost is defining and maintaining contracts and checking that adapters
-preserve their semantics. Internal collaborators can use direct calls. Define
-a port when an application operation needs a contract with a capability
-outside the core.
+Direct calls from services to concrete integrations were considered.
+Ports and Adapters was selected to make translation boundaries explicit
+and support controlled substitution during verification.
 
-LangGraph is a candidate for implementing workflow coordination and execution
-recovery. The application remains responsible for the rules and confirmations
-that govern transitions and persistent actions. The workspace remains the
-authoritative record of saved academic work. An execution checkpoint can help
-resume an operation in one installation. Project transfer carries saved work
-and its relationships as specified in R8. The portability of pending executions
-remains an open recovery decision.
+The approach requires maintaining contracts and verifying that implementations
+preserve their semantics. Internal collaborators can use direct calls where
+they respect the established responsibilities and dependencies.
 
-| Design scenario | Expected result and evidence to obtain |
+The pattern is described in
+[Alistair Cockburn's Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture).
+
+### 1.2 Functional modules
+
+Modules group concepts and operations according to functional responsibility,
+cohesion, lifecycle, consistency, and collaboration.
+
+An entity can have its own model file within the module responsible for
+its rules and operations.
+
+| Module | Responsibility | Principal concepts | Requirements |
+| --- | --- | --- | --- |
+| `projects` | Verify the academic purpose, create a project, and recover its creation outcome. | Project and creation request state. | R1, with R2 for an initial attachment. |
+| `source_documents` | Evaluate relevance, incorporate sources, provide source access, and perform source deletion under its defined policy. | SourceDocument and recoverable source-operation state. | R2, R9. |
+| `conversations` | Preserve conversations and their ordered histories within a project. | Conversation and its history. | R3–R6, R9. |
+| `activities` | Coordinate reading and comparisons and preserve their resumable progress. | Activity, ActivityStep, and ActivityInput. | R3–R4. |
+| `work_results` | Preserve results with their origins, sources, locations, and dependencies. | WorkResult, WorkResultSource, SourceLocation, and WorkResultDependency. | R3–R4. |
+| `working_documents` | Create, edit, version, view, deliver, and delete working documents under the applicable contracts. | WorkingDocument, VersionRequest, DocumentSnapshot, and SavedVersion. | R6–R7, R9. |
+| `research` | Coordinate the question, search authorization, findings, and adoption decision. | Research question, consulted findings, and user decisions. | R5. |
+| `project_transfer` | Export and restore a coherent saved project, including independent copies and recovery. | Transfer package and recoverable transfer state. | R8. |
+
+Participating modules also provide the capabilities required to transfer
+their saved records and relationships under R8.
+
+General provider selection and diagnostics are application-level capabilities
+used across modules under R10. Dependency composition supplies the UI with
+the operations required to perform them.
+
+The logical information model is defined in
+[components and interfaces](components-and-interfaces.md#2-logical-information-model).
+
+### 1.3 Coordination and dependency rules
+
+The service responsible for an operation coordinates its collaborators.
+
+| Operation | Coordinating responsibility |
 | --- | --- |
-| Change or interrupt the model provider during reading (R3–R4). | The coordinator uses the same application contract, preserves completed chapters, and identifies the first pending part. Review the dependency boundary and exercise the provider contract with controlled outcomes. |
-| Model output proposes an action awaiting a user decision (R3, R5). | The coordinator awaits the follow-up instruction for reading, the authorization for R5 search, or the later decision to adopt a finding, as applicable. Walk through those transitions and the separate relevance-search trigger in R2. |
-| Network search is unavailable during research (R4–R5). | Saved results remain accessible through the workspace and the research outcome identifies what is pending. Exercise the workflow with an unavailable search adapter. |
-| An edit is saved, its version save fails, and another edit follows (R6–R7). | Retrying the original version request uses its captured state. Delivery uses the version selected by the user. Review the storage and delivery contracts and verify across a restart. |
-| Transfer a saved project between compatible installations (R8). | The imported copy restores saved activity, provenance, and document versions through workspace records and files. Verify the round trip independently of local execution checkpoints. |
+| Create a project with an optional initial source. | `projects`, collaborating with source admission. |
+| Incorporate a source into an existing project. | `source_documents`. |
+| Work through a reading or resume a comparison. | `activities`, collaborating with sources and saved results. |
+| Investigate a gap and apply an approved contribution. | `research`, collaborating with the selected destination. |
+| Edit, version, generate, or delete a working document. | `working_documents`. |
+| Retrieve or delete an incorporated source. | `source_documents`. |
+| Export or import a project. | `project_transfer`. |
+| Select or test a model provider. | Application-level provider operations supplied through dependency composition. |
 
-The scenarios describe expected behavior. Runtime verification is pending.
-Revisit the affected boundaries during detailed design if a required workflow
-forces a provider, format, or orchestration detail into project rules, or if
-recovery evidence exposes a gap in the storage and coordination contracts.
-See [components and interfaces](components-and-interfaces.md) for responsibilities
-and open recovery decisions and [requirements traceability](../requirements/traceability.md)
-for planned checks.
+The implementation follows these dependency rules.
 
-The pattern is described in [Alistair Cockburn's Hexagonal Architecture (2005)](https://alistair.cockburn.us/hexagonal-architecture).
+- Domain models express their concepts and applicable invariants.
+- Application services use models and application-level contracts.
+- Contracts express consumer needs through application data and outcomes.
+- Adapters implement contracts and translate technical representations.
+- Cross-module collaboration uses public operations or explicit capability
+  contracts.
+- The UI invokes application operations and presents their results.
+- Dependency composition constructs and connects concrete collaborators.
 
-## 2. Project work, conversations, and workflow state
+Review cross-module dependencies for cycles and conflicting ownership.
 
-The application's local workspace is the authoritative record of saved work. Project records contain the academic purpose, references to incorporated files, saved reading analyses, other advances, document versions, and the information needed to continue from the saved point. Each conversation retains its own history and links to the work carried out there. When the user asks to recover work from another conversation, the application selects the relevant material from the active project and preserves its provenance. This supports R3, R4, and R8.
+An operation involving several modules defines which effects are confirmed
+together and how partial outcomes are recovered.
 
-Workflow state tracks the progress of an operation and any decision the application is waiting for. Successful effects are recorded in the workspace. A project transfer carries the saved work and its relationships. Resuming the internal execution of a workflow midway through an operation would require a separate portability decision.
+### 1.4 SOLID principles
 
-SQLite and managed local files are candidates for workspace storage. A workflow checkpointer is a candidate for local execution recovery. The architecture keeps the application's record of saved work independent of the mechanism used to resume a workflow.
+SOLID provides review criteria for the implementation.
+
+| Principle | Application |
+| --- | --- |
+| Single Responsibility | Group behavior that changes for related reasons and keep model rules, application coordination, technical translation, and presentation identifiable. |
+| Open–Closed | Define extension points for required variations, including model providers and document generation. |
+| Liskov Substitution | Require implementations to preserve the behavior promised by their contracts, including errors and confirmation semantics. |
+| Interface Segregation | Define contracts around the capabilities their consumers use. |
+| Dependency Inversion | Make services depend on application abstractions and connect technical implementations through those abstractions. |
+
+Contract compatibility includes behavior as well as signatures.
+An implementation reporting successful saving must satisfy the evidence
+required by that operation.
+
+These principles are examined through dependency review, substitution
+scenarios, and integration checks.
+
+The principles are discussed in
+[Robert C. Martin's SOLID overview](https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html).
+
+### 1.5 Design patterns and dependency composition
+
+| Pattern or technique | Selected use |
+| --- | --- |
+| Factory function | Construct the selected model client using its provider-specific configuration. |
+| Dependency injection | Supply services with evaluators, repositories, and other collaborators. |
+| Adapter | Translate technical interfaces into application contracts. |
+| Repository | Expose module-oriented persistence operations and implement them with SQLite. |
+
+The model-client factory handles client selection and construction.
+`dependencies.py` assembles the services and adapters needed by the application.
+
+Factory Method and Abstract Factory remain candidates for construction
+problems requiring their specific collaborations.
+
+Singleton requires a defined uniqueness requirement and lifecycle scope.
+Unit of Work remains a candidate where tracking and coordinating changes
+across repositories provides a useful realization.
+
+Atomicity, durability, and recovery depend on concrete mechanisms and
+verification evidence.
+
+Relevant references include
+[Design Patterns](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610),
+[Dependency Injection](https://martinfowler.com/articles/injection.html),
+[Repository](https://martinfowler.com/eaaCatalog/repository.html),
+and [Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html).
+
+### 1.6 Source-code organization
+
+The target Python package is `sr_assistant`.
+
+| Location | Responsibility |
+| --- | --- |
+| `modules/` | Functional models, services, contracts, and adapters. |
+| `storage/` | Shared database connections, migration mechanisms, and filesystem operations. |
+| `providers/` | Technical capabilities for models, reading, search, and generation. |
+| `ui/` | Sidebar navigation, provider controls, conversation, and project-document interaction. |
+| `dependencies.py` | Construction and connection of services and collaborators. |
+| `settings.py` | Installation-level configuration. |
+| `tests/` at the repository root | Unit and integration verification. |
+
+Model filenames identify their concepts.
+Services reside in `services.py`, and capability contracts in `contracts.py`.
+
+Adapters are grouped under `sqlite/`, `llm/`, `filesystem/`, `search/`,
+or `generator/` according to their capability.
+
+Each model provider has its own package with client and settings files.
+The common client contract and factory reside under `providers/llm/`.
+
+The complete structure is defined in
+[source-code organization](source-code-organization.md).
+
+## 2. Project work, conversations, and operation state
+
+The local workspace is the authoritative record of saved academic work.
+It preserves projects, conversations, sources, activities, results,
+working documents, and versions.
+
+Each conversation retains its own history. Results preserve their originating
+conversation and source references.
+
+Activities retain their own progress. The project's last saved activity
+reference provides an entry point, while earlier activities remain available
+for explicit continuation.
+
+Operation recovery concerns a particular request, its verified effects,
+and pending work. A creation request can exist before a project is created.
+
+SQLite and managed local files are the selected persistence technologies.
+Their schema and coordination mechanisms must satisfy the operation contracts.
+
+Presentation state records selections, open controls, and the message being
+prepared in its project and conversation context.
+
+Saved academic progress and recoverable operation state are retrieved through
+application persistence.
+
+LangGraph remains a candidate for coordination and local execution recovery.
+Services retain responsibility for rules, decisions, and persistent actions.
+
+Project transfer carries saved work and its relationships under R8.
+Portability of pending executions remains an open decision.
 
 ## 3. Application control and model judgment
 
-The application controls workflow transitions and actions with lasting effects. The model interprets material, explains readings, helps the user reason about them, and proposes text. An alternative was to allow the model to select workflow actions more freely. Explicit application control was selected to enforce the ordering and confirmations defined in R1–R3, R5, and R6.
+The application controls transitions and lasting effects.
+Models interpret material, explain readings, support reasoning, and propose
+content.
 
-- **Project creation and document admission.** The application enforces the academic-purpose check and handles rejected or pending initial attachments according to R1. The model helps assess relevance using the available evidence. The application determines whether the workflow can move to incorporation and confirms the result of saving.
-- **Reading analysis.** Successful admission and saving are followed by an offer to work through the document. The application waits for a subsequent user instruction before starting the analysis, even when the original attachment request included it.
-- **External research.** The application obtains the user's decision before searching to address an inconsistency or a gap in the work. It obtains a later decision before incorporating the finding and adding its source to the bibliography.
-- **Document editing.** The model can draft the requested change. The application applies it to the selected document and records the outcome of the edit and of any requested versioned copy.
+The following decisions remain under application control.
 
-## 4. Local operation and external integrations
+- Verify the academic purpose before completing project creation.
+- Evaluate relevance and verify saving before confirming incorporation.
+- Offer reading after saving and wait for a subsequent user instruction.
+- Stop a new multi-document reading request before extraction.
+- Obtain authorization before research under R5.
+- Obtain the later adoption decision before applying a contribution and
+  adding its reference.
+- Apply edits within the selected scope.
+- Track a requested version separately from the edit.
+- Resolve document actions within the selected project.
+- Obtain deletion confirmation identifying the target and applicable effects.
 
-Model access and Internet search are independent integrations. Each installation supplies its own configuration. The model may run locally or be accessed remotely, depending on that configuration. The application prepares task-specific input for the model and provides Internet search with a query suited to the question. The search used to supplement a relevance evaluation follows R2. Research carried out while developing the work follows the authorization in R5.
+The responsible service interprets model output through its contract and
+determines whether the operation can proceed.
 
-The user can open saved projects and consult or export their saved work locally. If an integration is unavailable, the application reports which task remains incomplete and preserves the work already saved. An imported project uses the destination installation's configuration when the user resumes work that requires an integration. This supports R2–R5 and R8.
+## 4. Local operation and providers
+
+Model access, search, document reading, and generation are separate capabilities.
+
+Each installation supplies its configuration. Initial model providers are
+OpenAI and Ollama.
+
+### 4.1 General provider selection
+
+The sidebar options area provides a general provider selection for subsequent
+model-assisted requests.
+
+The selection applies to purpose evaluation, source evaluation, reading,
+research analysis, and drafting.
+
+Provider selection is available before project selection.
+
+Changing the provider affects subsequent requests. Treatment of already
+running and recoverable academic requests is defined by their contracts.
+
+The request context must identify the provider associated with the attempt
+and the information required for continuation.
+
+### 4.2 Provider diagnostics
+
+The model test action resides in the same sidebar section.
+
+The diagnostic operation captures the selected provider, loads its
+configuration, constructs its client, and submits a diagnostic request.
+
+The UI presents pending, running, successful, or failed diagnostic states.
+Results identify the tested provider and include its response, reported model,
+latency, and token counts when available.
+
+A provider change returns the displayed test state to pending for the new
+selection. A diagnostic already in progress retains its original provider
+identity.
+
+The diagnostic establishes evidence about its observed request and
+configuration. Academic operations apply their own validation and report
+their own outcomes.
+
+### 4.3 Integration availability
+
+Application adapters prepare task-specific input and translate technical
+responses into application outcomes.
+
+Relevance search follows R2. Research search and adoption follow R5.
+
+Saved work remains accessible locally when an external integration is
+unavailable. The application identifies the affected operation and preserves
+its saved progress.
+
+An imported project uses the destination installation's configuration.
 
 ## 5. Consistency of records and files
 
-The application prepares and verifies the files and records involved in an operation before showing its result as available. On recovery or retry, it checks what was saved and uses that information to complete the outstanding work without duplicating a successful result. For a request with multiple outcomes, such as editing a working document and saving a versioned copy, each successful outcome is preserved and reported separately. This supports R2, R6, R8, and the shared failure criterion.
+Operations verify required records, files, and relationships before presenting
+their results as available.
 
-A project export must capture the records and files from the same saved point. The import verifies them before making the project available. When the destination already contains the project, it keeps the existing project and adds the import as an independent copy. An incomplete or incompatible import preserves the projects already present.
+Retry checks the effects of the same request. It retrieves a verified outcome
+or completes pending work from retained evidence.
+
+Uncertain outcomes are reported with the evidence available.
+Requests with several effects report their outcomes separately.
+
+### 5.1 Creation and incorporation
+
+For creation without an attachment, the project and its completed creation
+outcome require joint confirmation.
+
+Creation with an initial source also verifies incorporation of the requested
+file and its association.
+
+A database transaction coordinates writes within its scope.
+Coordination with filesystem effects requires explicit verification
+and recovery.
+
+### 5.2 Document deletion
+
+Source deletion is administered by `source_documents`.
+Working-document deletion is administered by `working_documents`.
+
+The application resolves the target, determines the applicable effects,
+and obtains confirmation before executing the operation.
+
+The policy must define treatment of related results, activities, snapshots,
+versions, and provenance.
+
+Deletion reports verified removal and any pending cleanup separately.
+The UI updates its list and selection according to the verified outcome.
+
+Concrete policies must remain coherent with R4, R6, and R8.
+
+### 5.3 Project transfer
+
+Export captures records and files from one consistent saved point.
+Import verifies compatibility, expected contents, and references.
+
+An existing destination project remains available while an imported copy
+receives an independent identity and the next available copy name.
+
+Retry of the same import request first checks for its existing restored result.
 
 ## 6. Working documents and delivery formats
 
-The project keeps the content, sections, and presentation settings of each working document. Edits update that representation. A version saved on request captures the corresponding content and presentation settings. The application produces a copy from the current document or the saved version selected by the user.
+A working document preserves ordered content and presentation.
+Edits update the requested scope.
 
-Directly editing a DOCX file as the working document was considered. The project representation was selected so that editing, versioning, and delivery can use the same recorded document state while supporting the output formats in R7. A version saved with APA can therefore be delivered with its saved presentation after the current document has adopted a different template. This supports R6 and R7.
+A version request retains its captured state. When an edit precedes the
+requested version, capture occurs after saving that edit.
 
-## 7. Architecture evaluation
+Retry uses the original capture after later edits. A new request captures
+the state selected for that request.
 
-The following scenarios define the evidence needed to evaluate the design.
+Document generation receives the current document or selected version's
+snapshot, with the resolved presentation and output format.
 
-| Scenario | Expected outcome |
+DOCX is the default. DOC is an available fallback after DOCX generation
+failure. An explicit PDF request uses PDF.
+
+Presentation follows R7, including APA defaults and user decisions about
+aspects left open by supplied instructions.
+
+Downloading a source retrieves its stored file.
+Downloading a working document invokes generation from its selected state.
+
+## 7. User interface organization
+
+The UI has a project sidebar and a main conversation or document area.
+
+| Area | Responsibility |
 | --- | --- |
-| The user submits a PDF and requests reading analysis in the same message. | The application completes admission and saving, then offers the analysis and waits for the user's next instruction. |
-| A failure occurs after a document file is saved and before its project association is registered. | The reading remains unavailable as an incorporated document. A retry checks the saved file and completes a single incorporation. |
-| Internet search becomes unavailable during authorized research. | The user can still open local documents and consult saved advances. The application identifies the research that remains incomplete. |
-| The user imports a project into another compatible installation where it already exists. | Both projects remain accessible. The imported copy opens its source files and lets the user resume the saved activity with its conversation history and provenance intact. |
-| A user exports an older version saved with APA after applying a different template to the current document. | Each export uses the content and presentation settings of the selected state. |
+| Projects | List and select projects and provide access to creation. |
+| Options navigation | Present Conversation and the context-dependent Documents option. |
+| Provider controls | Select and test the general model provider. |
+| Conversation | Present history, collect requests and attachments, and obtain decisions. |
+| Project files | List sources and working documents and expose their actions and detail. |
 
-The first detailed-design decisions are how the application coordinates writes across records and files, how it reconstructs the saved point after an import, and how it represents document content and presentation. A document generation prototype should verify DOC fallback and fidelity when applying Word templates. The recovery and transfer scenarios require end-to-end evidence from independent compatible installations.
+Documents is hidden while no project is selected.
+
+Selecting a project determines the records displayed in the main area.
+Changing projects refreshes the content and clears the previous document
+selection and open document actions.
+
+Switching between conversation and documents preserves the selected
+conversation and its message in preparation.
+
+Selecting a document reveals View, Download, and Delete.
+View opens its available content in the main area and provides a return action.
+
+The shared menu component presents the controls. Application services resolve
+the target and determine the operation's effects.
+
+The [UI specification](user-interface.md) defines the detailed interaction
+and remaining decisions.
+
+## 8. Architecture evaluation
+
+Verification combines responsibility and dependency reviews, unit tests,
+integration tests, and normal application entry points.
+
+Pytest is the selected test framework.
+
+| Scenario | Expected result and evidence |
+| --- | --- |
+| Add an alternative model client. | It satisfies the shared contract and is connected through construction and composition. Review impact on academic services. |
+| Interrupt the model during reading. | Completed results remain available and continuation identifies the first pending part. |
+| Submit a source and request reading together. | Incorporation completes and the application awaits a subsequent instruction before reading. |
+| Request new analysis of several documents. | The request is stopped before extraction. |
+| Interrupt incorporation after writing the file. | Retry verifies effects and completes one incorporation. |
+| Research search becomes unavailable. | Saved work remains accessible and pending investigation is identified. |
+| Review a useful research finding. | Search authorization and adoption approval precede their respective actions. |
+| Fail version saving and then apply another edit. | Retry uses the original capture and the working document retains the later edit. |
+| Deliver an older version after changing the current template. | Generation uses the selected content and presentation. |
+| Transfer a project between installations. | Sources, histories, progress, provenance, and versions resolve within the restored project. |
+| Import a project already present at the destination. | The independent copy has its own identity and references. |
+| Open the application without selecting a project. | Provider controls are available and Documents is hidden. |
+| Switch views and projects. | Conversation drafts retain their context and document selections follow the active project. |
+| Open and download a source or working document. | The selected item's correct content or generated state is provided. |
+| Cancel or confirm deletion. | Cancellation preserves the item and confirmed effects follow the deletion contract. |
+| Change the selected provider after testing. | The new selection has a pending test state and subsequent requests use its capability. |
+| Change provider while a diagnostic is running. | The returned result remains associated with its original provider. |
+| Fail DOCX generation with DOC available. | A DOC copy is delivered and its format is identified. |
+
+Controlled substitutes provide evidence within their tested scope.
+Durability, file coordination, concurrent execution, template fidelity,
+and restart recovery require corresponding integration evidence.
+
+The [verification strategy](verification-strategy.md) defines the approach.
+The [traceability matrix](../requirements/traceability.md) connects checks
+to requirements, contracts, and recorded results.
+
+## 9. Detailed design and continuity
+
+Architecture version 1.0 establishes the organization and responsibilities
+for implementing the assistant.
+
+The following details carry forward.
+
+| Area | Work to complete |
+| --- | --- |
+| Application contracts | Define concrete signatures, results, errors, retry semantics, and collaboration boundaries. |
+| Models and persistence | Implement documented concepts and define their SQLite representation and operations. |
+| Recovery | Specify request identities, retained evidence, clarification handling, staging, and retention. |
+| Consistency | Define confirmation boundaries and coordination across repositories and files. |
+| Deletion | Resolve effects on related academic work, versions, provenance, and physical files. |
+| Provider changes | Define continuation of running and recoverable academic requests. |
+| UI detail | Complete conversation selection, transfer-control placement, previews, and version controls. |
+| Search and generation | Select implementations and verify required behavior and fidelity. |
+| Resource lifecycle | Define scope and release of clients, connections, and shared resources. |
+| Orchestration | Evaluate LangGraph against concrete coordination and recovery scenarios. |
+
+Implementation proceeds manually in verifiable increments.
+Each increment connects requirements to models, services, contracts,
+adapters, and checks.
+
+Executed evidence identifies the revision, setup, procedure, observed result,
+and limitations.
+
+Findings affecting responsibilities, boundaries, or guarantees trigger review
+of this architecture and its related contracts.

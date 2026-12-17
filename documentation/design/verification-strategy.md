@@ -1,0 +1,411 @@
+# Study and Research AI Assistant
+
+## Verification strategy
+
+This document defines the verification approach for implementing requirements
+R1–R10 and architecture version 1.0.
+
+It follows the [architecture](architecture.md),
+[components and interfaces](components-and-interfaces.md),
+[source-code organization](source-code-organization.md), and
+[user interface](user-interface.md).
+
+The [functional specification](../requirements/functional-specification.md)
+defines acceptance criteria.
+The [use-case catalog](../requirements/use-cases-guide.md) describes UC-01–UC-14.
+The [traceability matrix](../requirements/traceability.md) connects requirements,
+design, scenarios, and executed evidence.
+
+The strategy distinguishes planned checks, observed outcomes, and the
+limitations of the evidence obtained.
+
+## 1. Verification objectives
+
+Verification examines whether the implementation preserves the documented
+behavior and the contracts of its components.
+
+The principal concerns are the following.
+
+- Academic-purpose verification and source admission.
+- User instructions and approvals before the corresponding actions.
+- Reading coverage, references, results, and resumable progress.
+- Retrieval within the correct project and conversation context.
+- Scoped editing, retained version captures, and selected-state delivery.
+- Consistency between records, files, and reported outcomes.
+- Recovery after interruption or lost confirmation.
+- Independent imported copies with valid references.
+- Contextual document navigation and management.
+- General provider selection and diagnostic presentation.
+- Substitution through application contracts and controlled dependencies.
+
+Each conclusion is limited to the conditions and scope actually examined.
+
+## 2. Verification levels and scope
+
+### 2.1 Unit tests
+
+Unit tests exercise model invariants and application decisions with controlled
+inputs and collaborators.
+
+| Example | Observation |
+| --- | --- |
+| Purpose evaluation requires clarification. | Creation remains pending and identifies the missing context. |
+| A source is pending incorporation. | Reading awaits incorporation and the subsequent instruction. |
+| Two reading steps are complete. | Continuation selects the first pending part. |
+| A version request has a retained snapshot. | Retry uses that capture. |
+| Research adoption awaits approval. | Application changes remain pending. |
+| Document context changes. | Selection and actions follow the correct project. |
+| Deletion is cancelled. | The removal operation is not executed. |
+| A diagnostic completes for an earlier provider selection. | The result retains its tested provider identity. |
+
+Controlled repositories, evaluators, and clients provide predictable behavior.
+
+Tests of presentation-state decisions can use isolated state transitions
+where the implementation exposes them independently of Streamlit rendering.
+
+### 2.2 Integration tests
+
+Integration tests exercise concrete collaborators and the guarantees required
+from their combination.
+
+| Area | Verification scope |
+| --- | --- |
+| SQLite | Schema application, constraints, conversion, transactions, and reopening. |
+| Filesystem | File availability, associations, interrupted effects, and cleanup. |
+| Model adapters | Input preparation, output validation, conversion, and errors. |
+| Readers | Extracted material, locations, and limitations. |
+| Search | Query translation, consulted sources, interruption, and unavailability. |
+| Generation | Selected state, presentation, format, fallback, and availability. |
+| Transfer | Consistent capture, restoration, independent identity, and references. |
+| Document management | Target resolution, stored-source delivery, and deletion effects under the agreed policy. |
+| Provider diagnostics | Selected configuration, client construction, response information, and error translation. |
+
+Recovery checks use temporary on-disk databases and files when reopening
+or process restart is part of the scenario.
+
+Controlled transport responses can exercise provider adapters.
+Checks with the configured service provide separate evidence about actual
+provider execution.
+
+### 2.3 Shared contract scenarios
+
+Shared scenarios examine behavior required from interchangeable implementations.
+
+| Contract | Behavior to examine |
+| --- | --- |
+| Model client | Shared messages, usable response conditions, metadata, and errors. |
+| Purpose evaluator | Academic, rejected, clarification, and interrupted outcomes. |
+| Relevance evaluator | Evidence-supported findings and explicit pending outcomes. |
+| Repository | Persistence operations and promised confirmation semantics. |
+| Generator | Output from the selected content, presentation, and format. |
+| Document access | Correct project and target resolution with reported availability. |
+
+Shared scenarios are located with the relevant unit or integration checks.
+
+A substitute supports the guarantees it implements.
+Durable recovery requires the persistent implementation.
+
+### 2.4 Application-level checks
+
+Application-level checks follow the normal Streamlit entry points.
+
+They examine project selection, conversation, attachments, decisions,
+document navigation, action menus, and provider controls.
+
+The checks establish whether visible outcomes correspond to the application
+state and operation results.
+
+They include empty states, unavailable content, partial outcomes, and return
+navigation.
+
+## 3. Test organization and execution
+
+Pytest is the selected test framework.
+
+Tests reside under `tests/unit/` and `tests/integration/`, following the
+responsibilities they examine.
+
+A first project increment can contain these files.
+
+```text
+tests/
+├── unit/
+│   └── modules/
+│       └── projects/
+│           ├── test_project.py
+│           └── test_services.py
+└── integration/
+    └── modules/
+        └── projects/
+            └── test_sqlite_repository.py
+```
+
+UI and provider checks are placed in their corresponding test areas as
+their implementation and execution method are defined.
+
+Shared preparation is introduced in the nearest suitable `conftest.py`
+when needed.
+
+Add pytest to the development environment through uv.
+
+```bash
+uv add --dev pytest
+```
+
+Configure discovery in `pyproject.toml`.
+
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+```
+
+Run commands from the repository root.
+
+```bash
+uv run --locked python -m pytest tests/unit
+```
+
+```bash
+uv run --locked python -m pytest tests/integration
+```
+
+```bash
+uv run --locked python -m pytest
+```
+
+Provider credentials and machine-specific configuration remain local.
+
+## 4. Test data and controlled collaborators
+
+Each check specifies its initial state, inputs, and relevant collaborators.
+
+| Material | Purpose |
+| --- | --- |
+| Purpose descriptions with controlled decisions | Creation, rejection, clarification, and interruption. |
+| Sources with informative or insufficient contents | Relevance assessment and additional-evidence handling. |
+| Known passages and locations | Extraction and textual citation checks. |
+| Partially accessible documents | Coverage and limitation reporting. |
+| Saved analyses and an unfinished comparison | Cross-conversation continuation. |
+| Distinct working-document states | Capture, version retrieval, and selected-state generation. |
+| Complete and incomplete packages | Restoration and preservation of destination projects. |
+| Several projects with different document lists | Context isolation and selection changes. |
+| Sources and working documents with related records | Deletion scope, integrity, and recovery under the agreed policy. |
+| Controlled diagnostic responses | Metadata, missing usage information, errors, and provider-result association. |
+
+Verification documents have known content and suitable usage rights.
+
+Deletion data sets are prepared after the applicable relationship policies
+are defined.
+
+## 5. Architectural checks
+
+### 5.1 Responsibilities and dependency direction
+
+Review the implemented dependencies against the accepted organization.
+
+- Models express concepts and invariants.
+- Services use application models and capability contracts.
+- Contracts express consumer needs.
+- Adapters translate technical representations.
+- The UI invokes application operations.
+- Dependency composition constructs and connects collaborators.
+
+Review module collaborations for cycles, conflicting ownership, and implicit
+consistency assumptions.
+
+### 5.2 Extension and substitution
+
+Exercise services with controlled implementations of their required contracts.
+
+Verify that provider construction uses the selected configuration and that
+academic services preserve their contract-based interactions.
+
+Different providers can produce different wording.
+Examine the promised structure and behavior together with academic-task quality.
+
+### 5.3 Confirmation and recovery boundaries
+
+Identify the effects establishing completion and the evidence retained
+for recovery.
+
+Useful interruption points include the following.
+
+- After request registration and before evaluation completes.
+- After writing a source file and before confirming its association.
+- After saving a result and before confirming activity progress.
+- After saving an edit and before completing its version.
+- After restoration and before import confirmation.
+- Between deletion effects identified by the applicable policy.
+
+Retry with the same request identity and inspect records, files, references,
+and reported outcomes.
+
+The interruption technique matches the property examined.
+An injected exception exercises its handling path.
+A restart scenario reopens resources or restarts the process.
+
+Exercise overlapping attempts where concurrency could invalidate the
+operation's promised result.
+
+### 5.4 Presentation context and provider identity
+
+Verify that visible controls and displayed data follow the selected context.
+
+Document operations resolve the project and document associated with the
+action, including confirmation after a context change.
+
+Conversation drafts remain associated with their project and conversation.
+
+A diagnostic retains the provider selected when it began.
+Its completion remains distinguishable from the current provider selection.
+
+## 6. Requirement-driven scenarios
+
+The following scenarios guide incremental verification.
+
+### R1–R8
+
+| ID | Requirements and use cases | Scenario | Expected observation |
+| --- | --- | --- | --- |
+| VS-01 | R1, UC-01 | Create with a verified purpose and no attachment. | One project becomes available and can be reopened. |
+| VS-02 | R1, UC-01 | Clarify an unclear purpose. | The pending request continues with the additional context. |
+| VS-03 | R1–R2, UC-01 | Submit an unrelated initial attachment. | Replacement or explicit creation without it is available. |
+| VS-04 | R2, UC-02 | Submit insufficient relevance evidence. | Additional evidence is sought and missing context requested. |
+| VS-05 | R1–R2, UC-01–UC-02 | Interrupt creation or incorporation and retry. | Verified effects are recovered with one successful result for the request. |
+| VS-06 | R3, UC-03 | Request reading with an attachment. | Incorporation completes and reading awaits a subsequent instruction. |
+| VS-07 | R3, UC-03 | Request new analysis of several documents. | The request is stopped before extraction. |
+| VS-08 | R3–R4, UC-03–UC-04 | Reopen after two completed chapters. | Continuation selects the first pending part and uses saved results. |
+| VS-09 | R4, UC-04 | Resume a comparison from another conversation. | Inputs, progress, provenance, and any recorded open question are recovered. |
+| VS-10 | R5, UC-05 | Investigate and review a finding. | Search and adoption decisions precede their respective actions. |
+| VS-11 | R5, UC-05 | Interrupt reference addition after saving a contribution. | The contribution is preserved and the reference remains pending. |
+| VS-12 | R6, UC-06–UC-08 | Draft, create, and edit one section. | Each request reaches its intended destination and preserves unaffected content. |
+| VS-13 | R6, UC-08–UC-09 | Fail version saving after edit 5, save edit 6, and retry. | The version uses edit 5's capture and the current document retains edit 6. |
+| VS-14 | R7, UC-10 | Deliver an older version after a template change. | The copy uses the selected content and presentation. |
+| VS-15 | R7, UC-10 | Exercise DOC fallback and an explicit PDF request. | Actual formats are identified and generated from the selected state. |
+| VS-16 | R8, UC-11–UC-12 | Transfer between compatible installations. | Files, histories, results, versions, and progress retain valid relationships. |
+| VS-17 | R8, UC-12 | Import a project already present. | An independent copy receives its own identity and available copy name. |
+| VS-18 | R8, UC-12 | Interrupt after restoration and retry. | The verified restoration is recovered or pending work completed. |
+| VS-19 | R8, UC-12 | Import an incomplete or incompatible package. | The issue is reported and existing projects remain available. |
+
+### R9–R10
+
+| ID | Requirements and use cases | Scenario | Expected observation |
+| --- | --- | --- | --- |
+| VS-20 | R9, UC-13 | Open the application and then select a project. | Documents is initially hidden and becomes available after selection. |
+| VS-21 | R9, UC-13 | Open populated and empty document groups. | Sources and working documents belong to the active project and empty states are identified. |
+| VS-22 | R9, UC-13 | Change projects with document detail or actions open. | The previous selection is cleared and the active view displays the new project's contents. |
+| VS-23 | R9, UC-13 | Switch between conversation and documents. | The selected conversation and its message draft retain their context. |
+| VS-24 | R9, UC-13 | View a source or selected document version, including partial access. | The target, available content, limitations, and return action are presented. |
+| VS-25 | R7, R9, UC-10, UC-13 | Download a source and a selected working-document state. | The stored source file or correctly generated copy is delivered. |
+| VS-26 | R9, UC-13 | Cancel deletion. | The document remains available. |
+| VS-27 | R9, UC-13 | Confirm deletion under the agreed policy. | Verified effects match the confirmation and the list and selection are updated. |
+| VS-28 | R9, UC-13 | Interrupt deletion or its presentation refresh. | Verified effects and pending cleanup or refresh are distinguished. |
+| VS-29 | R10, UC-14 | Select a provider before project selection and initiate model-assisted work. | Controls are available and the subsequent operation receives the selected capability. |
+| VS-30 | R10, UC-14 | Complete a diagnostic with and without token counts. | Tested provider, reported model, response, latency, and available usage information are presented. |
+| VS-31 | R10, UC-14 | Exercise configuration, connection, request, and response failures. | The corresponding outcome identifies the tested provider. |
+| VS-32 | R10, UC-14 | Change provider after testing. | The new selection displays a pending test state. |
+| VS-33 | R10, UC-14 | Change provider while a diagnostic is running. | The completed result identifies its original provider and remains distinct from the current selection. |
+
+The functional specification and use-case extensions supply the complete
+behavior to examine.
+
+Deletion verification is completed against the agreed relationship and
+recovery policies.
+
+Running and recoverable academic requests require additional provider-change
+checks once their continuation policy is defined.
+
+## 7. Model-assisted behavior
+
+Software checks and academic-task evaluation provide complementary evidence.
+
+Software checks examine request preparation, output structure, allowed
+outcomes, references, metadata, and errors.
+
+Academic evaluation examines whether the result is supported by the material
+and addresses the user's purpose.
+
+| Concern | Evaluation |
+| --- | --- |
+| Purpose | Review expected decisions and ambiguous examples. |
+| Relevance | Examine consulted evidence and its connection to the project purpose. |
+| Explanation | Review support, requested scope, locations, and limitations. |
+| Quotation | Check that the excerpt occurs in the cited material. |
+| Interpretation | Assess whether the passage supports the proposed explanation or application. |
+| Research | Review source contribution, uncertainty, and relevance to the agreed question. |
+
+Textual correspondence and support for an interpretation receive separate
+assessment.
+
+Provider-backed checks record the provider, reported model, relevant settings,
+input material, and observed result.
+
+A successful diagnostic establishes its observed response and metadata.
+Academic operations require their own task-specific evaluation.
+
+## 8. Verification during each increment
+
+1. Identify the requirement, use case, and operation contract.
+2. Select model rules, service decisions, and integration guarantees.
+3. Prepare representative data and controlled collaborators.
+4. Implement the change and relevant tests.
+5. Execute applicable automated checks.
+6. Exercise the available user entry point.
+7. Review outcomes and limitations.
+8. Record evidence and update traceability.
+
+Code and checks are presented for the developer to apply and execute manually.
+
+Test-first development can be used when it helps clarify a contract.
+
+## 9. Evidence and reporting
+
+| Field | Content |
+| --- | --- |
+| Reference | Requirement, use case, contract, and scenario. |
+| Revision | Repository revision and relevant local changes. |
+| Setup | Environment, dependencies, workspace, provider, and relevant settings. |
+| Procedure | Commands or user actions actually executed. |
+| Expected result | Agreed observation. |
+| Observed result | Actual outcome. |
+| Evidence | Test result, inspected state, or generated artifact. |
+| Limitations | Properties and conditions still unverified. |
+| Follow-up | Correction or further examination needed. |
+
+A planned scenario remains pending until execution is recorded.
+
+Controlled substitutes support their tested scope.
+Durability, file coordination, generation fidelity, and restart recovery
+require corresponding integration evidence.
+
+## 10. Continuity
+
+Initial implementation checks focus on R1.
+Subsequent increments extend verification to admission, resumable work,
+documents, research, transfer, and the associated UI.
+
+Further evidence includes the following areas.
+
+- SQLite and filesystem coordination.
+- Restart and concurrent-request behavior.
+- Export consistency and reconstructed references.
+- DOC fallback and template fidelity.
+- Actual provider behavior on representative academic requests.
+- General provider selection and diagnostic state.
+- Document navigation, delivery, and deletion.
+- Rendering of every Mermaid block listed in the diagram guide.
+
+The following decisions condition additional checks.
+
+- Effects of deletion on related work, captures, and versions.
+- Provider changes during running and recoverable academic requests.
+- Detailed conversation selection, preview, and transfer interactions.
+
+Changes to requirements, contracts, module boundaries, or technologies trigger
+review of the affected verification.
+
+## 11. Tool references
+
+- [Pytest integration practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html)
+- [Pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html)
+- [Uv development dependencies](https://docs.astral.sh/uv/concepts/projects/dependencies/#development-dependencies)
