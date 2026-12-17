@@ -54,7 +54,7 @@ work.
 
 - [R8. Transfer a saved project through the interface](../functional-specification.md#r8-transfer-a-saved-project-through-the-interface) requires one importable file with the materials needed to continue the saved project.
 - [Export and import a project](../../design/components-and-interfaces.md#7-export-and-import-a-project) describes the transfer contents, the saved point, and the destination checks.
-- [Project work, conversations, and workflow state](../../design/architecture.md#2-project-work-conversations-and-workflow-state) describes the saved project work and relationships carried by a transfer.
+- [Project work, conversations, and operation state](../../design/architecture.md#2-project-work-conversations-and-operation-state) describes the saved academic work and relationships carried by a project transfer and identifies portability of pending executions as an open decision.
 - [Consistency of records and files](../../design/architecture.md#5-consistency-of-records-and-files) requires export records and files to come from the same saved point.
 
 ### Planned checks

@@ -2,17 +2,19 @@
 
 ## Components and interfaces
 
-This document describes component responsibilities, application contracts,
-and the logical information model of the assistant.
+This document defines component responsibilities, the logical information
+model, and application contracts for architecture version 1.0.
 
 It follows the [architecture](architecture.md) and
 [functional specification](../requirements/functional-specification.md).
-Requirement identifiers refer to that specification.
+Requirement identifiers refer to R1–R10.
 
-The third analysis and design iteration assigns responsibilities to functional
-modules and defines the boundaries for the manual refactor. Concrete Python
-signatures, recovery representations, and transaction mechanisms are developed
-during the corresponding implementation increments.
+The [user interface](user-interface.md) defines the agreed presentation.
+[Source-code organization](source-code-organization.md) assigns responsibilities
+to packages and files.
+
+Concrete Python signatures, recovery records, and transaction mechanisms are
+developed during their implementation increments.
 
 ## 1. Component responsibilities
 
@@ -20,168 +22,182 @@ during the corresponding implementation increments.
 
 | Module | Responsibility | Collaborations |
 | --- | --- | --- |
-| `projects` | Verify the academic purpose, coordinate project creation, and recover its outcome. | Purpose evaluation, project persistence, and source admission when an initial attachment is supplied. |
-| `source_documents` | Evaluate relevance, incorporate a source, and verify its file and project association. | Document reading, relevance evaluation, search, file storage, and persistence. |
-| `conversations` | Preserve each conversation and its ordered history within a project. | Project identification and the application operations carried out through that conversation. |
-| `activities` | Coordinate reading and comparison work, preserve progress, and resume the selected activity. | Source documents, document reading, model interpretation, and saved results. |
-| `work_results` | Save and retrieve results with their originating conversation, source references, and dependencies. | Conversations, activities, and incorporated source documents. |
-| `working_documents` | Coordinate document creation, editing, presentation, versioning, and delivery. | Drafting, document persistence, and file generation. |
-| `research` | Coordinate the research question, search authorization, findings, and adoption decision. | Search, model analysis, conversations, and the selected destination for an approved contribution. |
-| `project_transfer` | Export a coherent saved project and restore an imported project with valid internal references. | The records and files administered by participating modules and package handling. |
+| `projects` | Verify the academic purpose, coordinate project creation, and recover its outcome. | Purpose evaluation, project persistence, and source admission for an initial attachment. |
+| `source_documents` | Evaluate relevance, incorporate sources, provide access to their stored files, and perform deletion under its defined policy. | Readers, relevance evaluation, search, file storage, and persistence. |
+| `conversations` | Preserve conversations and their ordered histories within a project. | Project context and the application operations performed through each conversation. |
+| `activities` | Coordinate reading and comparison work, preserve progress, and resume the selected activity. | Sources, readers, model interpretation, and saved results. |
+| `work_results` | Save and retrieve results with their originating conversation, sources, locations, and dependencies. | Conversations, activities, and source documents. |
+| `working_documents` | Coordinate creation, editing, versioning, viewing, delivery, and deletion of working documents. | Drafting, persistence, and generation. |
+| `research` | Coordinate the research question, search authorization, findings, and adoption. | Search, model analysis, conversations, and the contribution's selected destination. |
+| `project_transfer` | Export a coherent saved project and restore it with valid internal references. | Participating modules and package handling. |
 
-Each module administers its concepts through application operations.
-Related records can belong to the same module when their rules and lifecycle
-require coordinated treatment.
+Related entities belong to the module administering their shared rules and
+operations.
 
-A module's services coordinate the operations for which it is responsible.
+Services coordinate the operations for which their module is responsible.
 Cross-module collaboration uses public application operations or explicit
 capability contracts.
 
-### 1.2 Shared technical components
+### 1.2 Shared capabilities
 
 | Component | Responsibility |
 | --- | --- |
-| Application interface | Receives requests, attachments, clarifications, and decisions. Presents saved work and verified operation outcomes. Provides project import and export. |
-| Dependency composition | Constructs services, repositories, evaluators, and other collaborators and connects their concrete implementations. |
-| Database support | Configures SQLite connections and applies schema migrations in the defined sequence. |
-| Filesystem support | Provides shared file operations used by module-specific storage adapters. |
-| Model clients | Communicate with configured model providers and translate their responses and errors into the common client contract. |
-| Document readers | Extract the table of contents and reading material, preserve available locations, and report extraction gaps. |
-| Search providers | Retrieve material and source information for the query supplied by an application adapter. |
-| Document generators | Produce files from selected content, presentation settings, and output format. |
+| Application interface | Receive requests, attachments, selections, clarifications, and confirmations and present application outcomes. |
+| Dependency composition | Construct services and connect concrete collaborators. |
+| Provider selection | Supply the selected model capability for subsequent model-assisted requests. |
+| Provider diagnostics | Execute a diagnostic for an identified provider and return its observed outcome. |
+| Database support | Configure SQLite connections and apply schema changes in sequence. |
+| Filesystem support | Provide shared file operations used by module adapters. |
+| Model clients | Communicate with providers and translate responses and errors into the common client contract. |
+| Document readers | Extract structure, text, available locations, and access limitations. |
+| Search providers | Retrieve material and source information for supplied queries. |
+| Document generators | Produce files from selected content, presentation, and output format. |
 
-Shared technical components support the application contracts implemented by
-module adapters. Application services determine academic decisions, operation
-order, user confirmations, and conditions for availability.
+Application services determine academic decisions, operation order, user
+confirmations, and conditions for availability.
+
+Provider selection and diagnostics are application capabilities supplied to
+the UI through dependency composition.
 
 ### 1.3 Contract organization
 
 Each module's `contracts.py` declares the capabilities required by its
-consumers. Separate contracts represent distinct needs, such as academic
-evaluation and persistence.
+consumers. Separate interfaces describe distinct needs.
 
-Contracts specify the following aspects when applicable.
+Contracts specify the following aspects where applicable.
 
-| Aspect | Information to define |
+| Aspect | Information |
 | --- | --- |
-| Purpose | The application capability and its responsible participants. |
-| Input | Target project, selected records, supplied content, scope, and request identity. |
-| Preconditions | Evidence and user decisions needed before proceeding. |
-| Result | Verified success, rejection, required clarification, or pending work. |
-| Effects | Records, files, and relationships affected by the operation. |
-| Failure | What can be confirmed and what remains uncertain or incomplete. |
-| Retry | How the same request is recognized and its saved effects recovered. |
-| Consistency | Effects that require joint confirmation and their coordination scope. |
+| Purpose | Capability and participating responsibilities. |
+| Input | Project context, selected records, content, scope, and request identity. |
+| Preconditions | Evidence and user decisions required before execution. |
+| Result | Verified success, rejection, clarification, pending work, or reported failure. |
+| Effects | Records, files, and relationships affected. |
+| Recovery | Retained evidence and behavior when the same request is retried. |
+| Consistency | Effects requiring joint confirmation and their coordination scope. |
+| Provider context | Selected capability associated with a model-assisted attempt. |
 
-Contracts use application concepts. Adapters translate provider responses,
-database rows, files, and technical errors into the agreed forms.
+Contracts use application concepts. Adapters translate technical representations
+and failures into the agreed outcomes.
 
-Implementations must preserve the meaning of the contract they satisfy.
-Shared scenarios check substitutability, while integration checks examine
-the guarantees of each technical implementation.
+Implementations preserve the meaning of their contracts, including behavior
+beyond method signatures.
 
-A persistence operation that spans several repositories requires an explicit
-coordination contract. Its transaction scope and confirmation evidence are
-defined before implementing the affected writes.
+Persistence spanning several repositories requires an explicit coordination
+contract and confirmation boundary.
+
+### 1.4 Presentation responsibilities
+
+| Area | Responsibility |
+| --- | --- |
+| Projects sidebar | Present project selection and creation. |
+| Options navigation | Select the conversation or documents view and apply contextual visibility. |
+| Provider controls | Select the general provider and present its diagnostic state. |
+| Conversation | Present history, collect requests and attachments, and obtain decisions. |
+| Project files | Present source and working-document groups, actions, and document detail. |
+| Presentation state | Retain selections, message drafts, and open controls within their context. |
+
+The UI receives application operations prepared by dependency composition.
+Persistent histories, academic progress, and recoverable requests are obtained
+through application services.
 
 ## 2. Logical information model
 
 ### 2.1 Project work and sources
 
-The [logical ER model for project work and sources](diagrams/entity-relationship/project-work-and-sources.md)
-defines the attributes, relationships, and cardinalities for projects,
-conversations, sources, activities, and saved results.
-
-| Record | Meaning and relationships | Responsible module |
-| --- | --- | --- |
-| `Project` | A workspace with a verified academic purpose. It contains conversations, incorporated sources, activities, and working documents. Its last saved activity reference provides an entry point to recent work. | `projects` |
-| `Conversation` | A dialogue within one project with its own ordered history. It identifies the origin of activities and results. | `conversations` |
-| `SourceDocument` | A file admitted and saved in the project. Its file reference resolves within that project's workspace. | `source_documents` |
-| `Activity` | Resumable academic work. A reading preserves its source, original scope, and progress. A comparison preserves selected analyses, saved progress, and any recorded open question. | `activities` |
-| `WorkResult` | A saved result with its originating conversation and any producing activity. It records content and applicable limitations. | `work_results` |
-
-The related records refine progress and provenance.
+The [logical ER model](diagrams/entity-relationship/project-work-and-sources.md)
+defines the attributes, relationships, and cardinalities.
 
 | Record | Meaning | Responsible module |
 | --- | --- | --- |
-| `ActivityStep` | Ordered reading part and its progress, with a reference to a saved result when applicable. | `activities` |
-| `ActivityInput` | Saved analysis selected as an input to a comparison. | `activities` |
-| `WorkResultSource` | Association between a result and a supporting source document. | `work_results` |
-| `SourceLocation` | Available chapter, section, or page locations within a result–source association. | `work_results` |
+| `Project` | Workspace with a verified academic purpose and a reference to its last saved activity. | `projects` |
+| `Conversation` | Dialogue within one project with its own ordered history. | `conversations` |
+| `SourceDocument` | Admitted source with a stored file reference resolving within its project workspace. | `source_documents` |
+| `Activity` | Resumable work retaining reading scope or comparison inputs, progress, and any recorded open question. | `activities` |
+| `WorkResult` | Saved content with its originating conversation, any producing activity, and applicable limitations. | `work_results` |
+| `ActivityStep` | Ordered reading part and its progress, with an associated result when applicable. | `activities` |
+| `ActivityInput` | Saved analysis selected for a comparison. | `activities` |
+| `WorkResultSource` | Association between a result and its supporting document. | `work_results` |
+| `SourceLocation` | Available passage locations within a result–source association. | `work_results` |
 | `WorkResultDependency` | Saved analysis actually used to produce another result. | `work_results` |
 
-The following rules preserve project integrity.
+The following integrity rules apply.
 
 - A result belongs to the project of its originating conversation.
-- Its producing activity, input results, and source documents resolve within
-  that project.
-- A reading activity concerns one incorporated source document.
-- A reading result concerns one incorporated source document.
+- Its activity, inputs, and sources resolve within that project.
+- A reading activity and reading result concern one incorporated source.
 - A result referenced by a reading step comes from that step's activity.
-- A source location belongs to the result–document association it describes.
-- An earlier comparison result retains the dependencies actually used to
-  produce it when later activity inputs change.
+- A source location belongs to its result–document association.
+- Earlier comparison results retain the dependencies actually used to produce
+  them when later activity inputs change.
 - The project's last saved activity reference resolves within that project.
+
+Deletion policies must specify how retained information preserves meaningful
+provenance and integrity when a referenced document is removed.
 
 ### 2.2 Working documents and versions
 
-The [logical ER model for working documents and versions](diagrams/entity-relationship/working-documents-and-versions.md)
-uses the same project identity as the project work and sources model.
+The [working-document ER model](diagrams/entity-relationship/working-documents-and-versions.md)
+uses the same project identity.
 
-The `working_documents` module administers the following records.
+The `working_documents` module administers these records.
 
-| Record | Meaning and relationships |
+| Record | Meaning |
 | --- | --- |
-| `WorkingDocument` | A document within one project with current ordered content and presentation settings. |
-| `VersionRequest` | An explicit request to save a version. It identifies the request on retry and links to its snapshot after capture. |
-| `DocumentSnapshot` | The content and presentation settings retained for a selected document state. |
-| `SavedVersion` | An available version associated with one snapshot. |
+| `WorkingDocument` | Current ordered content and presentation settings of a project document. |
+| `VersionRequest` | Explicit version request with an identity retained for retry and an association to its capture. |
+| `DocumentSnapshot` | Content and presentation retained for the selected document state. |
+| `SavedVersion` | Available version associated with one snapshot. |
 
-A version request can wait for a preceding edit. After the edit is saved,
-the resulting state is retained before attempting to save the version.
+A request can await a preceding edit. After that edit is saved, the resulting
+state is retained before attempting version saving.
 
-A request and its snapshot refer to the same working document. Each snapshot
-can support at most one saved version. A saved version refers directly to its
-snapshot, allowing retrieval after import independently of the original
-request record.
+A request and its capture refer to the same working document.
+A snapshot supports at most one saved version.
+
+A saved version refers directly to its snapshot so that it can be retrieved
+after import independently of the original request record.
 
 Later edits preserve the capture associated with an earlier request.
+Deletion policies specify the lifecycle of related snapshots and versions.
 
 ### 2.3 Pending operations and recovery
 
-An activity preserves progress in academic work. Operation recovery preserves
-the identity, effects, and pending work of a particular request.
+Activities preserve progress in academic work.
+Operation recovery preserves the identity, verified effects, and pending work
+of a particular request.
 
-An operation that supports retry retains its request identity, target when
-known, continuation data, and references to effects that can be verified.
-A project creation request can remain pending before a project exists.
+A retryable operation retains its request identity, target when known,
+continuation data, and references to verifiable effects.
 
-On retry, the responsible service checks the effects of the same request.
-It returns an already verified result or completes the remaining work using
-the retained evidence.
+A creation request can remain pending before a project exists.
 
-When the outcome is uncertain, the service reports what can be verified and
-what remains pending. When a request has several outcomes, each is preserved
-and reported separately.
+On retry, the responsible service returns a verified result or completes
+remaining work using retained evidence.
 
-The interface presents an outcome as available after the required records,
-files, and relationships have been verified.
+Uncertain outcomes identify what can be verified and what remains pending.
+Requests with several effects report each outcome separately.
 
-`VersionRequest` provides the specific identity and retained capture required
-to recover version saving. Other recovery representations are defined with
-their operation contracts.
+The UI presents availability after the required records, files, and
+relationships have been verified.
+
+`VersionRequest` provides the specific identity and capture required for
+version recovery. Other recovery representations are defined with their
+operation contracts.
 
 #### Open recovery decisions
 
 | Area | Decision to resolve |
 | --- | --- |
-| Recovery records | Define whether operations share a common record or use operation-specific representations. Specify persistence across restart and release of temporary information. |
-| Project creation and incorporation, UC-01–UC-02 | Identify a request before a project exists, associate staged records and files, and define evidence for file reuse or reattachment. |
-| Clarification | Define how additional context updates a pending request and when changed input requires a new evaluation. |
-| Editing and versioning, UC-08–UC-09 | Verify an edit after a lost confirmation and later changes. Preserve the association between a version request, its capture, and any completed version. |
-| Delivery and export, UC-10–UC-11 | Decide whether retry retrieves a generated file or regenerates it from the original selected state. Retain access to that state. |
-| Import, UC-12 | Associate the request with its destination copy and distinguish partial restoration from a verified import. |
-| Transfer of unfinished operations, R8 | Decide which pending operations, if any, can resume in another installation and what recovery data must travel with them. |
+| Recovery records | Common or operation-specific representations, survival across restart, and release of temporary information. |
+| Creation and incorporation | Request identity before project creation, staged files and records, and evidence for reuse or reattachment. |
+| Clarification | How additional context updates a pending request and when reevaluation is required. |
+| Editing and versioning | Verification after lost confirmation, retained captures, and later edits. |
+| Delivery and export | Retrieval or regeneration from the originally selected state. |
+| Import | Association with the destination copy and verification of restoration completeness. |
+| Deletion | Recovery of partial record removal and physical cleanup under the defined policy. |
+| Provider changes | Provider identity and continuation behavior for running or recoverable academic requests. |
+| Transfer of unfinished operations | Portability and required recovery information across installations. |
 
 ## 3. Create a project and incorporate a document
 
@@ -189,68 +205,69 @@ their operation contracts.
 
 The `projects` service coordinates UC-01 under R1 and R2.
 
-It receives the proposed academic purpose and any optional initial attachment.
-The purpose evaluator returns an academic decision, a rejection, or a request
-for clarification, with supporting explanation.
+It receives the name, proposed academic purpose, and optional initial
+attachment.
 
-| Purpose outcome | Application response |
+The purpose evaluator returns an academic decision, rejection, or clarification
+request with an explanation.
+
+| Outcome | Application response |
 | --- | --- |
-| Academic | Continue toward the project state requested by the user. |
+| Academic | Continue toward the state requested by the user. |
 | Outside scope | Explain the rejection and close the attempt. |
-| Requires clarification | Ask for the missing information and retain the pending request. |
-| Evaluation interrupted | Preserve recoverable progress and report that verification remains pending. |
+| Requires clarification | Ask for missing information and retain the pending request. |
+| Interrupted evaluation | Preserve recoverable progress and identify verification as pending. |
 
-When the user submits no attachment or explicitly chooses to continue without
-one, a verified academic purpose is sufficient to create the project.
+A verified purpose is sufficient when the user submits no attachment or
+explicitly chooses to proceed without one.
 
 When the user proceeds with an attachment, creation also requires successful
-incorporation through the `source_documents` capability.
+incorporation through `source_documents`.
 
-For creation without an attachment, the persistence contract confirms the
-project and the completed creation outcome jointly. The attachment path
-requires a defined coordination mechanism for its staged records and files.
+For creation without an attachment, the project and completed creation
+outcome require joint confirmation.
 
-The service confirms availability after verifying the requested project state.
+The attachment path requires a defined coordination mechanism for staged
+records and files.
 
 ### 3.2 Relevance evaluation
 
 The `source_documents` service coordinates UC-02 and the admission portion
 of UC-01.
 
-Submissions contain one PDF or Word document at a time. A later submission
-takes place within a conversation belonging to an existing project.
+Each submission contains one PDF or Word document.
 
 | Aspect | Contract |
 | --- | --- |
-| Input | Project purpose, proposed document, and any supplied clarification. |
-| Evidence | Obtain the table of contents when available. If absent or too general, retrieve information about the submitted work through search. |
-| Relevant | Return the finding and supporting evidence so incorporation can proceed. |
-| Unrelated | Return the reason for rejection and keep the file outside the incorporated sources. |
-| Pending | Identify missing evidence or context and preserve the assessment for continuation. |
+| Input | Project purpose, proposed document, and supplied clarification. |
+| Evidence | Obtain the table of contents. If absent or insufficient, retrieve information about the work through search. |
+| Relevant | Return the finding and supporting evidence. |
+| Unrelated | Explain rejection and keep the file outside incorporated sources. |
+| Pending | Identify missing evidence or context and retain the assessment for continuation. |
 
-For an initial attachment that is rejected or remains pending, the user can
-provide context, replace the attachment, or explicitly continue without it.
+For a rejected or pending initial attachment, the user can provide context,
+replace the file, or explicitly continue without it.
 
-The service coordinates evidence gathering and evaluation. The evaluator
-interprets the evidence supplied to it. Relevance search follows R2.
+The service coordinates evidence gathering.
+The evaluator interprets the supplied evidence.
+Relevance search follows R2.
 
 ### 3.3 Incorporation and confirmation
 
-The service registers the incorporation request before saving its file.
-The storage operations receive the target project, file, and request identity.
+Register the incorporation request before saving the file.
+Storage operations receive its identity, target project, and file.
 
-Incorporation is confirmed after the file is available and its project
-association is recorded.
+Confirm incorporation after verifying the file and project association.
 
-| Verified state on retry | Required behavior |
+| State on retry | Required behavior |
 | --- | --- |
-| File and association are available. | Return the existing incorporation result. |
-| Valid file is available and association is pending. | Complete the association for the request. |
-| File is missing or incomplete. | Report pending work and request the attachment again when necessary. |
-| Outcome remains uncertain. | Report the verified effects and the unresolved work. |
+| File and association available. | Return the existing result. |
+| Valid file available and association pending. | Complete the association for the request. |
+| File missing or incomplete. | Report pending work and request reattachment when necessary. |
+| Outcome uncertain. | Report verified effects and unresolved work. |
 
-After successful incorporation, the application confirms saving and offers
-reading analysis. A subsequent user instruction starts UC-03.
+After incorporation, confirm saving and offer reading.
+A subsequent user instruction starts UC-03.
 
 Creation and incorporation follow the
 [common recovery contract](#23-pending-operations-and-recovery).
@@ -261,199 +278,262 @@ Creation and incorporation follow the
 
 The `activities` service coordinates UC-03 under R3 and R4.
 
-Reading begins on a subsequent user instruction after admission and successful
-saving, including when the original attachment request included analysis.
+Reading starts after incorporation and a subsequent user instruction,
+including when the attachment message requested analysis.
 
-The service resolves the source and requested scope. A request for new analysis
-of several documents is rejected before extraction. The user can submit a new
-request for the chosen document.
+Resolve one source and the requested scope.
+A new multi-document reading request is rejected before extraction.
 
-The scope can cover the whole document, selected chapters, or selected pages.
-Extraction follows chapters when identifiable and sections or page ranges
-otherwise.
+Extraction follows chapters, or sections and page ranges when needed.
+Large chapters can be processed in sections and integrated into a chapter
+result. Locations remain associated with the material examined.
 
-A large chapter can be processed in smaller sections whose results are
-integrated into the chapter result. Page ranges crossing chapters preserve
-the available locations within each chapter.
-
-| Capability | Contract outcome |
+| Capability | Outcome |
 | --- | --- |
 | Source access | Resolve an incorporated source within the active project. |
-| Document reading | Return extracted material, available locations, and extraction gaps. |
-| Reading analysis | Explain the supplied material and identify supporting locations and limitations. |
-| Reasoning support | When the user proposes an interpretation, identify source support and ask a concrete question that helps substantiate the reasoning. |
-| Result persistence | Save completed results with source, coverage, originating conversation, and producing activity. |
-| Progress persistence | Record the ordered steps and the work still pending. |
+| Reading | Return material, available locations, and extraction gaps. |
+| Analysis | Explain supplied material with support and limitations. |
+| Reasoning support | Identify source support and ask a concrete question about the user's interpretation. |
+| Result persistence | Save content, coverage, source, originating conversation, and producing activity. |
+| Progress persistence | Record ordered steps and pending work. |
 
-Result and progress persistence must leave a recoverable association between
-the saved work and its activity step. Detailed design defines the confirmation
-scope and recovery behavior.
+Saved results and step progress require a recoverable association.
+Detailed design defines their confirmation scope.
 
-Continuation starts with the first pending part and uses already saved results.
-Whole-document analysis integrates chapter results and identifies coverage gaps.
+Continuation starts at the first pending part and uses earlier results.
+Whole-document analysis integrates available chapter results and identifies
+remaining coverage gaps.
 
 ### 4.2 Saved work and comparisons
 
-UC-04 retrieves relevant work from the active project and resumes selected
-activities under R4.
+UC-04 retrieves relevant work within the active project.
 
-The responsible services recover results with their originating conversations,
-sources, and available passage locations.
+Recover results with their origins, sources, and available locations.
+A comparison retains selected analyses, progress, and any recorded open
+question.
 
-A comparison can resume with its selected analyses, saved progress, and
-recorded open question. A saved comparison result records the analyses actually
-used to produce it.
+A saved comparison records the analyses actually used.
+Specific passages can be retrieved when a claim requires verification.
 
-When verification requires a source passage, the application retrieves that
-passage from the corresponding source document.
-
-If a required analysis is incomplete, the service identifies the gap and offers
-to work through that document separately. Existing comparison progress remains
-available.
-
-When several results or activities match an ambiguous request, the application
-asks which one the user wants to continue.
+If a required reading is incomplete, identify it and offer separate reading.
+If several activities match an ambiguous request, ask the user to select one.
 
 ## 5. Investigate a gap or inconsistency
 
 The `research` service coordinates UC-05 under R5.
 
-The model-supported analysis identifies the issue and relates it to the
-passages or claims under discussion. The service presents the research question
-and obtains authorization before external search.
+Relate the issue to relevant passages or claims, agree on the question,
+and obtain authorization before external search.
 
-The search capability returns consulted material and sources. Findings analysis
-explains their contribution and identifies unresolved questions.
+Search returns consulted material and sources.
+Findings analysis explains their contribution and unresolved questions.
 
-| Decision point | Required behavior |
+| Decision | Required behavior |
 | --- | --- |
-| Search authorization | Agree on the question and obtain the user's decision before searching. |
-| Review of findings | Present consulted sources, contributions, and remaining uncertainty. |
-| Adoption | Present the proposed contribution and bibliographic reference and obtain the user's decision to incorporate both. |
-| Destination | Clarify which work should receive the approved contribution when necessary. |
+| Search authorization | Agree on the question and obtain the user's decision. |
+| Findings review | Present sources, contributions, and uncertainty. |
+| Adoption | Present the contribution and reference and obtain approval for both. |
+| Destination | Clarify the receiving work when ambiguous. |
 
-An approved contribution is applied through the application operations
-responsible for its destination. The contribution and bibliographic reference
-have separately reportable outcomes.
+Apply approved content through the destination's application operations.
+Report the contribution and reference outcomes separately.
 
-When adoption is declined, the findings and references remain available in
-the conversation. If search is interrupted or inconclusive, the assistant
-reports what it consulted and what remains pending.
+Declined findings remain in the conversation.
+Interrupted research identifies consulted material and pending work.
 
-The adapter `research/adapters/search/external.py` translates the application
-query and provider response. Source-admission search follows R2 through its
-own application contract.
+`research/adapters/search/external.py` translates research queries and results.
+Admission search follows R2 through its applicable contract.
 
 ## 6. Draft, edit, version, and deliver a document
 
-The `working_documents` service coordinates UC-07–UC-10 and document-related
-operations under R6 and R7. UC-06 provides proposed text in the conversation.
+The `working_documents` service coordinates UC-07–UC-10.
+UC-06 presents proposed text in conversation.
 
-| Operation | Input and outcome |
+| Operation | Outcome |
 | --- | --- |
-| Draft in conversation | Prepare proposed text for the current request and present it in the conversation. |
-| Create a working document | Save the requested content, ordered sections, and applicable presentation settings in the project. |
-| Apply an edit | Resolve the document and scope, clarify ambiguity, and save the requested change while preserving content outside that scope. |
-| Save a version | Capture the selected content and presentation for an explicit request and preserve a retrievable version of that capture. |
-| Apply presentation settings | Use the latest valid APA edition by default. Apply supplied instructions and ask how to handle aspects they leave open. |
-| Deliver a copy | Generate a file from the current document or selected saved version using the resolved presentation and requested format. |
+| Draft | Present proposed text in the conversation. |
+| Create | Save requested content, sections, and presentation settings. |
+| Edit | Save the requested change and preserve work outside its scope. |
+| Version | Retain the selected content and presentation and save a retrievable version. |
+| Presentation | Apply current APA defaults or supplied instructions and resolve open aspects with the user. |
+| Delivery | Generate the selected state in the applicable format. |
 
-When a request includes an edit and a version, the edit is saved before
-capturing its resulting state.
+For an edit followed by a version, save the edit before capture.
 
-Before attempting version saving, the service retains the `DocumentSnapshot`
-and its association with the `VersionRequest`.
+Retain the snapshot and its request association before version saving.
+If version saving fails, preserve the edit and recover from the original
+snapshot on retry.
 
-If saving the version fails, the working document retains the saved edit.
-Retry verifies whether the version already exists and completes pending work
-from the original snapshot.
+A new version request captures its own selected state.
 
-A new version request captures the state selected for that request.
+DOCX is the default. DOC is an available fallback after DOCX failure,
+with the delivered format identified. An explicit PDF request uses PDF.
 
-Generation receives the selected content and presentation settings. DOCX is
-the default. DOC is an available fallback after DOCX generation failure, with
-the format disclosed. An explicit PDF request uses PDF.
+Copy-specific settings apply to that generated file.
+Saving a presentation change follows the editing operation.
 
-Copy-specific presentation instructions apply to the generated file.
-A request to save a presentation change in the working document follows
-the editing operation.
-
-On delivery failure, the application reports the outcome and keeps the
-selected document state available according to the recovery contract.
+Delivery failure reports the outcome and preserves access to the selected
+state according to its recovery contract.
 
 ## 7. Export and import a project
 
-The `project_transfer` service coordinates UC-11 and UC-12 under R8.
-
 ### 7.1 Export
 
-The service selects a consistent saved point and collects the corresponding
-records and files through the capabilities of participating modules.
+The `project_transfer` service coordinates UC-11 under R8.
 
-The package includes the following information.
+Select a consistent saved point and collect its records and files.
 
-- Academic purpose and incorporated source files.
-- Conversations and their histories.
-- Saved results, provenance, sources, locations, and dependencies.
-- Activities, reading steps, comparison inputs, and saved progress.
-- The project's last saved activity reference.
+The package carries the following information.
+
+- Purpose and incorporated sources.
+- Conversations and histories.
+- Results, provenance, locations, and dependencies.
+- Activities, steps, inputs, and saved progress.
+- Last saved activity reference.
 - Working documents and saved versions with their snapshots.
 
-Package generation writes the collected state to one importable file.
-Verification checks expected contents and internal references before delivery.
-
-If records and files cannot be verified as belonging to the same saved point,
-the export remains incomplete.
+Verify expected contents and internal references before delivery.
+An unverifiable saved point or missing content leaves export incomplete.
 
 ### 7.2 Import
 
-The service checks compatibility, expected files, and references before making
-a restored project available.
+The service coordinates UC-12.
 
-Package handling provides the technical reading and validation capabilities.
-The service coordinates restoration, copy identity, reference reconstruction,
+Verify compatibility, contents, and references, then coordinate restoration
 and availability.
 
-The restored project preserves links between activities and results, results
-and sources, and saved versions and snapshots.
+Reconstruct relationships within the restored project.
+If the project already exists, assign an independent identity and the next
+available copy name.
 
-If the project already exists, the imported copy receives an independent
-identity and the next available name, such as `research_copia` or
-`research_copia_2`.
+Retry checks for an existing verified restoration before completing
+remaining work.
 
-An incomplete or incompatible import reports its verified state and preserves
-existing destination projects.
+Incomplete import preserves existing destination projects.
+Subsequent work uses the destination installation's configuration.
 
-Retry of the same request checks for a verified restored result before
-completing pending work. A new import request follows the independent copy rule.
+## 8. Browse and manage project documents
 
-The imported project uses the destination installation's configuration.
+### 8.1 List and context
 
-## 8. Verification scenarios
+UC-13 implements R9.
+
+Document listing operations receive the selected project identity.
+The interface combines incorporated sources and working documents into
+their corresponding groups.
+
+Each operation resolves records within that project.
+
+The UI presents group availability and empty states.
+A project change clears the previous document selection and open actions.
+
+Switching views preserves the conversation and its message draft.
+
+### 8.2 View and download
+
+| Target | View | Download |
+| --- | --- | --- |
+| Incorporated source | Return available content or the file with access limitations. | Return the stored source file and its availability outcome. |
+| Working document | Return current content or the selected saved version. | Follow UC-10 using the selected state. |
+
+The result identifies the document and version where applicable.
+
+Unavailable or partial content is reported explicitly.
+The UI provides a return action to the project list.
+
+### 8.3 Deletion
+
+The responsible source or working-document service resolves the target
+and determines the effects of the applicable policy.
+
+Before execution, the UI obtains confirmation identifying the document
+and those effects.
+
+| Outcome | Application and UI behavior |
+| --- | --- |
+| Cancelled | Preserve the document. |
+| Completed | Report verified removal, refresh the list, and clear the removed selection. |
+| Partial | Report verified removal and pending record changes or file cleanup. |
+| Uncertain | Retain available evidence and recover according to the operation contract. |
+
+The application verifies the target and confirmation scope before applying
+persistent changes.
+
+Deletion policies must define treatment of related results, activities,
+captures, versions, and provenance. Their effects remain pending detailed
+definition and must preserve the agreed meaning of retained work.
+
+## 9. Select and test the general model provider
+
+### 9.1 Provider selection
+
+UC-14 implements R10.
+
+Selection receives the requested provider identity and supplies the capability
+used by subsequent model-assisted operations.
+
+Initial choices are OpenAI and Ollama.
+Selection and testing are available before project selection.
+
+The contract identifies how the selected capability reaches purpose
+evaluation, source evaluation, reading, research analysis, and drafting.
+
+Running and recoverable academic requests require explicit provider-change
+and continuation semantics.
+
+### 9.2 Diagnostic operation
+
+The diagnostic receives an identified provider selection, resolves its local
+configuration, and constructs its client through the factory.
+
+It sends the diagnostic request and returns the observed result.
+
+| Outcome | Result information |
+| --- | --- |
+| Successful | Response, tested provider, reported model, latency, and token counts when available. |
+| Configuration failure | Identified provider and invalid or missing configuration outcome. |
+| Connection failure | Provider availability or timeout outcome. |
+| Request failure | Provider rejection translated into the common error contract. |
+| Response failure | Invalid, empty, or incomplete response outcome. |
+
+The UI presents pending and running states around execution.
+
+Each attempt retains its tested provider identity.
+If selection changes during the diagnostic, its completed result remains
+associated with the original provider.
+
+The current selection retains its own test state.
+
+A diagnostic result describes its observed request and configuration.
+Subsequent academic requests perform their own validation.
+
+## 10. Verification scenarios
 
 | Scenario | Expected result |
 | --- | --- |
-| Academic purpose with a rejected initial attachment. | The user can replace the attachment or explicitly continue without one. |
-| Purpose requires clarification. | The creation request remains recoverable and continues with the supplied context. |
-| Creation completes before confirmation is delivered. | Retry retrieves the existing project for that request. |
-| Incorporation stops between saving the file and recording its association. | Retry completes one incorporation and then makes reading available. |
-| New reading analysis requests two documents. | The request is rejected before extraction. |
-| Whole-document analysis stops after two completed chapters. | Continuation starts at the first pending part and uses the saved results. |
-| Comparison is requested from another project conversation. | Relevant work is recovered with its progress, origins, and source references. |
-| Research finds a potentially useful source. | The application obtains the adoption decision before updating the work and bibliography. |
-| Contribution is saved before its reference fails to save. | The contribution is preserved and the reference is reported as pending. |
-| Version saving after edit 5 fails and edit 6 is later saved. | Retry uses the capture retained after edit 5. A new request can capture edit 6. |
-| An older APA version is delivered after a template change. | Generation uses the selected version's captured content and presentation. |
-| A project is imported where it already exists. | Both projects open independently with references resolved inside each project. |
-| An imported comparison is resumed from another conversation. | Its open question, selected analyses, and source references remain available within the imported copy. |
-| Restoration completes before confirmation is delivered. | Retry confirms the restored project for the same request. |
+| Academic purpose with an unrelated initial attachment. | Replacement or explicit creation without the attachment remains available. |
+| Creation completes before confirmation. | Retry retrieves the existing project. |
+| Incorporation stops after file saving. | Retry verifies effects and completes one incorporation. |
+| Reading is requested with the attachment. | Analysis waits for the subsequent instruction. |
+| New reading requests several documents. | The request is stopped before extraction. |
+| Reading stops after two chapters. | Continuation selects the first pending part and uses saved results. |
+| A comparison resumes from another conversation. | Progress, inputs, origins, and sources are recovered within the project. |
+| Research produces a useful finding. | Adoption approval precedes changes to the work and bibliography. |
+| Version saving fails before a later edit. | Retry uses the original capture. |
+| An older version is delivered after a template change. | Generation uses the selected content and presentation. |
+| A project is imported as an independent copy. | Restored references resolve within the copy. |
+| Documents is requested without a selected project. | The navigation option remains hidden. |
+| The project changes while a document is selected. | The previous selection is cleared and the list follows the new context. |
+| A source or working document is downloaded. | The stored file or generated selected state is delivered. |
+| Deletion is cancelled. | The document remains available. |
+| Deletion completes partially. | Verified effects and pending work are reported. |
+| A provider is selected and tested. | The diagnostic uses that selection and reports its actual outcome. |
+| Selection changes during a diagnostic. | The result identifies its original provider. |
 
-Unit checks exercise model invariants and service decisions.
-Contract checks examine expected behavior across implementations.
-Integration checks examine actual storage, provider translation, and recovery.
+Unit tests exercise model rules and service decisions.
+Shared scenarios examine contract behavior.
+Integration checks examine concrete persistence, translation, and recovery.
 
-End-to-end evidence remains necessary for transfer between compatible
-installations, storage recovery, DOC fallback, and Word template fidelity.
-
-The [traceability matrix](../requirements/traceability.md) connects these
-contracts and scenarios to requirements, use cases, and recorded evidence.
+The [verification strategy](verification-strategy.md) defines evidence scope.
+The [traceability matrix](../requirements/traceability.md) connects the
+requirements, use cases, contracts, and checks.
