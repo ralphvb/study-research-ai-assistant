@@ -2,39 +2,37 @@
 
 ## Source-code organization
 
-This document defines the target organization of the assistant's Python
-packages, modules, and files.
+This document defines the target Python packages, modules, and files for
+architecture version 1.0.
 
-It develops the [architecture](architecture.md) and the responsibilities
-described in [components and interfaces](components-and-interfaces.md).
+It follows the [architecture](architecture.md),
+[components and interfaces](components-and-interfaces.md), and
+[user interface](user-interface.md).
 
-The organization was accepted as a draft during the third analysis and design
-iteration. User interface refinement and detailed implementation contracts
-carry forward into subsequent work.
+The structure supports requirements R1–R10. Files are implemented with the
+increments that use their responsibilities.
 
-The directory tree describes the target implementation. Files are introduced
-with the increments that use their responsibilities.
+Concrete recovery representations, provider-change policies, and deletion
+effects are developed through their application contracts.
 
 ## 1. Organization principles
 
-The application uses one Python package, `sr_assistant`, with functional
-modules and explicit boundaries for technical capabilities.
+The application uses one Python package, `sr_assistant`.
 
-The following conventions guide its organization.
+The organization follows these conventions.
 
-- Group related concepts and operations within the responsible functional
-  module.
-- Give domain model files names that identify their concepts.
-- Place application coordination in module services.
+- Group related concepts and operations within their responsible module.
+- Give model files names identifying their concepts.
+- Place application coordination in services.
 - Define required capabilities through consumer-oriented contracts.
-- Group adapters by technology or technical capability.
+- Group adapters by technology or capability.
 - Centralize shared storage mechanisms and technical providers.
-- Assemble services and concrete collaborators through explicit dependency
-  injection.
-- Organize tests around the responsibilities and integrations they examine.
+- Assemble concrete collaborators through explicit dependency injection.
+- Organize the UI by interaction area.
+- Organize tests around the responsibilities and integrations examined.
 
-Responsibilities and dependencies determine the meaning of the structure.
-Directory names provide a consistent way to locate their implementation.
+Responsibilities and dependency rules define the meaning of the directory
+structure.
 
 ## 2. Target directory structure
 
@@ -167,16 +165,28 @@ study-research-ai-assistant/
 │   └── ui/
 │       ├── app.py
 │       ├── session.py
-│       ├── projects.py
-│       ├── conversation.py
-│       ├── sources.py
-│       ├── documents.py
-│       └── transfer.py
+│       ├── sidebar/
+│       │   ├── projects.py
+│       │   └── options/
+│       │       ├── navigation.py
+│       │       └── provider.py
+│       ├── conversation/
+│       │   ├── history.py
+│       │   ├── composer.py
+│       │   └── decisions.py
+│       └── project_files/
+│           ├── view.py
+│           ├── source_documents.py
+│           ├── working_documents.py
+│           ├── actions.py
+│           └── preview.py
 │
 └── tests/
     ├── unit/
     │   ├── modules/
     │   │   ├── projects/
+    │   │   │   ├── test_project.py
+    │   │   │   └── test_services.py
     │   │   ├── source_documents/
     │   │   ├── conversations/
     │   │   ├── activities/
@@ -190,6 +200,7 @@ study-research-ai-assistant/
     └── integration/
         ├── modules/
         │   ├── projects/
+        │   │   └── test_sqlite_repository.py
         │   ├── source_documents/
         │   ├── conversations/
         │   ├── activities/
@@ -203,259 +214,278 @@ study-research-ai-assistant/
                 └── test_migrations.py
 ```
 
-Each Python package contains an `__init__.py`. The tree shows the main package
-initializer explicitly for readability.
+Each Python package contains an `__init__.py`.
+The tree shows the main initializer explicitly for readability.
 
-Search and document-generation provider files are defined when their
-implementations are selected. Recovery record representations are added with
-the operation contracts that require them.
+Test files beyond the first increment are introduced with their implemented
+responsibilities. UI checks and additional provider checks are placed under
+the corresponding test area when their execution method is defined.
 
-The UI subtree is the current draft and remains subject to refinement.
+Search and generation provider files are selected during their implementation
+increments.
 
 ## 3. Entry point and composition
 
 | File | Responsibility |
 | --- | --- |
 | `main.py` | Start the Streamlit application. |
-| `sr_assistant/dependencies.py` | Construct application services and connect concrete collaborators. |
-| `sr_assistant/settings.py` | Define installation-level configuration. |
+| `dependencies.py` | Construct services and connect concrete collaborators. |
+| `settings.py` | Define installation-level configuration. |
 
-Dependency composition selects repositories, evaluators, clients, and other
-implementations required by the application.
+Services receive their required collaborators through explicit parameters
+or constructors.
 
-Services receive their collaborators through explicit parameters or
-constructors. They use the application contracts needed by their operations.
+Provider-specific configuration resides within the provider package.
 
-Provider-specific configuration remains within the provider package.
-Settings and credentials are supplied by the local installation.
+General provider selection determines the capability supplied to subsequent
+model-assisted requests.
+
+The UI receives the application operations required for selection and
+diagnostics through dependency composition. Their detailed signatures and
+implementation placement are finalized with R10.
 
 ## 4. Functional module conventions
 
 ### 4.1 Model files
 
-Model filenames use the singular concept they represent, such as `project.py`,
-`activity.py`, or `document_snapshot.py`.
+Model filenames identify their singular concepts.
 
-A model defines the data and applicable invariants of its concept.
-Related supporting types can share the file when that keeps their meaning
-and responsibility clear.
+Each model represents its data and applicable invariants.
+Closely related supporting types can share a file when their responsibilities
+remain clear.
 
-Models remain independent of UI state, database rows, and provider response
-formats.
+Models are independent of UI state, database representations, and provider
+response formats.
 
-The logical model in
-[components and interfaces](components-and-interfaces.md#2-logical-information-model)
-provides the reference for attributes, relationships, and integrity rules.
+The [logical information model](components-and-interfaces.md#2-logical-information-model)
+defines the reference concepts and relationships.
+
+Additional representations for pending requests and recovery are located
+with the responsibility that administers them.
 
 ### 4.2 Services
 
-`services.py` contains the application operations offered by the module.
+`services.py` implements the module's application operations.
 
-Services coordinate prerequisites, user decisions, collaborators, and
-confirmation of outcomes. They use the current project and operation context
-required by the corresponding case of use.
+Services coordinate prerequisites, user decisions, collaborators,
+confirmation, and recovery according to their contracts.
 
-A service can coordinate several entities and collaborate with other modules.
-The responsible module is selected according to the application operation.
+Reading coordination belongs to `activities`.
+Versioning belongs to `working_documents`.
+Source access and deletion belong to `source_documents`.
 
-For example, reading coordination belongs to `activities`, while document
-versioning belongs to `working_documents`.
-
-As responsibilities grow, service files can be divided using operation-specific
-names. Such changes preserve identifiable public operations and contract
+Cross-module operations preserve explicit ownership and consistency
 boundaries.
+
+Service files can be divided by operation as their responsibilities grow.
 
 ### 4.3 Contracts
 
-`contracts.py` defines the capabilities required by application consumers.
+`contracts.py` defines the capabilities consumers require.
 
-Distinct needs receive distinct contracts. For example, purpose evaluation
-and project persistence have separate interfaces.
+Purpose evaluation and project persistence, for example, use separate
+contracts.
 
-Python protocols can express compatible signatures. Contract documentation
-defines the behavior that signatures alone cannot establish, including
-confirmation, pending work, errors, and recovery.
+Python protocols can express compatible signatures.
+Contract documentation defines results, effects, errors, confirmation,
+and recovery semantics.
 
-Contracts use application concepts and results. Technical adapters perform
-the conversions required by their implementations.
+Contracts use application data and concepts.
+Adapters translate technical representations into those forms.
 
 ### 4.4 Adapters
 
-Adapter subdirectories identify their technology or capability.
-
 | Directory | Responsibility |
 | --- | --- |
-| `sqlite/` | Persistence operations and conversion between records and application objects. |
-| `llm/` | Model-assisted evaluation, explanation, or drafting under an application contract. |
-| `filesystem/` | Module-specific file and package handling. |
-| `search/` | Translation between application research needs and search capabilities. |
-| `generator/` | Translation between document-delivery contracts and file-generation capabilities. |
+| `sqlite/` | Implement persistence and conversion between records and application objects. |
+| `llm/` | Implement model-assisted evaluation, explanation, or drafting. |
+| `filesystem/` | Implement module-specific file or package handling. |
+| `search/` | Translate application search needs and retrieved material. |
+| `generator/` | Translate document-delivery contracts into generation capabilities. |
 
 Within `sqlite/`, `repository.py` identifies the persistence implementation.
-Other filenames describe their function, such as `purpose_evaluator.py`,
-`reading_analyzer.py`, or `source_files.py`.
 
-The research adapter uses `search/external.py`.
+Other filenames identify their task, including `purpose_evaluator.py`,
+`reading_analyzer.py`, and `source_files.py`.
 
-Adapters report outcomes according to their contracts, including the
-translation of technical failures into meaningful application results.
+The research search adapter is `search/external.py`.
+The document-generation adapter is `generator/document.py`.
 
 ## 5. Shared storage
 
-`storage/` provides mechanisms used by module-specific persistence adapters.
-
 | Location | Responsibility |
 | --- | --- |
-| `database/connection.py` | SQLite connection configuration and lifecycle support. |
-| `database/migration_runner.py` | Apply schema changes in the defined sequence and record their application. |
-| `database/migrations/` | SQL files defining the workspace schema and its subsequent evolution. |
-| `filesystem.py` | Shared filesystem operations used by module adapters. |
+| `storage/database/connection.py` | SQLite connection configuration and lifecycle support. |
+| `storage/database/migration_runner.py` | Apply schema changes in sequence and record their application. |
+| `storage/database/migrations/` | SQL defining the workspace schema and subsequent changes. |
+| `storage/filesystem.py` | Shared filesystem operations used by module adapters. |
 
-Migration filenames use an ordered numeric prefix and a descriptive name.
-`001_create_projects.sql` names the first planned schema increment.
-Its SQL is defined with the corresponding models and persistence contracts.
+Migration names use an ordered numeric prefix and descriptive name.
+`001_create_projects.sql` identifies the first planned schema increment.
+Its content is developed with the corresponding models and contracts.
 
-Repository operations use the connection and coordination scope defined for
-their application operation. Transactions involving several repositories
-require compatible participation in that scope.
+Repository operations participate in the coordination scope required by the
+application operation.
 
-File and database coordination follows the recovery requirements documented
-for the operation.
+Record and file coordination, including deletion cleanup, follows the
+applicable recovery contract.
 
 ## 6. Technical providers
-
-`providers/` groups technical capabilities used by application adapters.
 
 ### 6.1 Language-model providers
 
 | Location | Responsibility |
 | --- | --- |
 | `llm/client.py` | Common client contract and shared message and response types. |
-| `llm/factory.py` | Construct the selected provider client. |
-| `llm/errors.py` | Common client errors exposed to consumers. |
-| `llm/openai/client.py` | OpenAI API communication and response conversion. |
-| `llm/openai/settings.py` | OpenAI-specific configuration and validation. |
-| `llm/ollama/client.py` | Ollama API communication and response conversion. |
-| `llm/ollama/settings.py` | Ollama-specific configuration and validation. |
+| `llm/factory.py` | Construct the selected client. |
+| `llm/errors.py` | Common client errors. |
+| `llm/openai/client.py` | OpenAI communication and response conversion. |
+| `llm/openai/settings.py` | OpenAI configuration and validation. |
+| `llm/ollama/client.py` | Ollama communication and response conversion. |
+| `llm/ollama/settings.py` | Ollama configuration and validation. |
 
-Each provider keeps its own implementation details within its package.
+Module adapters use the common client capability to implement their
+application-specific contracts.
 
-Module adapters use the common client capability to implement their specific
-application contracts. For example, the purpose evaluator prepares academic
-input and interprets the returned content.
+Provider diagnostics also use the configured client through their
+application operation.
 
 ### 6.2 Readers, search, and generation
 
 | Location | Responsibility |
 | --- | --- |
-| `readers/pdf.py` | Extract available PDF structure, text, and locations. |
+| `readers/pdf.py` | Extract available PDF structure, material, and locations. |
 | `readers/word.py` | Extract supported Word content and available locations. |
-| `search/` | Implement selected search capabilities and their provider-specific handling. |
+| `search/` | Implement selected search providers. |
 | `generator/` | Implement selected document-generation capabilities. |
 
-The required document formats and failure behavior follow R2, R3, and R7.
-Specific libraries, provider packages, and format implementations are selected
-and verified during their increments.
+Libraries and provider-specific files are chosen and verified during the
+increments that require them.
 
 ## 7. User interface
 
-The UI translates user actions into application operations and presents
-their outcomes.
+The UI is organized by interaction area.
 
-| Draft file | Responsibility |
+### 7.1 Composition and presentation state
+
+| File | Responsibility |
 | --- | --- |
-| `app.py` | Application presentation entry and navigation. |
-| `session.py` | Presentation state associated with the current interaction. |
-| `projects.py` | Project creation and selection. |
-| `conversation.py` | Conversational requests, clarifications, and decisions. |
-| `sources.py` | Source submission, selection, and availability. |
-| `documents.py` | Working-document interaction and copy delivery. |
-| `transfer.py` | Project export and import interaction. |
+| `app.py` | Compose the sidebar and selected main view using supplied application operations. |
+| `session.py` | Manage selected context, view, message drafts, document detail, and open controls. |
 
-Application services determine academic decisions, operation order, and
-persistent outcomes. Durable progress and recoverable requests are preserved
-through application persistence.
+Message drafts and conversation selections remain associated with their
+project and conversation.
 
-UI refinement will determine the final component boundaries, navigation,
-and interaction-state handling.
+The application persists academic work and recoverable operation state.
+
+### 7.2 Sidebar
+
+| File | Responsibility |
+| --- | --- |
+| `sidebar/projects.py` | Present project selection and creation. |
+| `sidebar/options/navigation.py` | Present Conversation and the context-dependent Documents option. |
+| `sidebar/options/provider.py` | Present general provider selection, the test action, and its outcome. |
+
+Documents is visible when a project is selected.
+
+Provider controls remain accessible before project selection.
+The test result identifies the provider actually tested.
+
+### 7.3 Conversation
+
+| File | Responsibility |
+| --- | --- |
+| `conversation/history.py` | Present ordered messages, references, and operation outcomes. |
+| `conversation/composer.py` | Collect messages and attachments and submit application requests. |
+| `conversation/decisions.py` | Present clarifications and decisions requested by the application. |
+
+Application services determine intent handling, prerequisites, and operation
+progression.
+
+### 7.4 Project documents
+
+| File | Responsibility |
+| --- | --- |
+| `project_files/view.py` | Compose the selected project's document groups and empty states. |
+| `project_files/source_documents.py` | Present source entries and connect their actions. |
+| `project_files/working_documents.py` | Present working documents and connect state selection and actions. |
+| `project_files/actions.py` | Present View, Download, Delete, and the deletion confirmation. |
+| `project_files/preview.py` | Present document detail and the return action. |
+
+Changing projects updates the list and clears the previous document selection.
+
+Source download retrieves the stored file.
+Working-document download requests generation under R7.
+
+Application services determine deletion effects and verify completion.
+The UI presents those effects and updates according to the returned outcome.
+
+The [UI specification](user-interface.md) defines interaction details and
+remaining decisions.
 
 ## 8. Dependency and collaboration rules
 
-The implementation follows these rules.
-
-1. Domain models express their concepts and applicable invariants.
-2. Services coordinate application behavior through explicit contracts.
+1. Models express concepts and applicable invariants.
+2. Services coordinate application behavior through contracts.
 3. Contract definitions remain independent of concrete adapters.
-4. Adapters implement contracts using storage and provider capabilities.
-5. Cross-module collaboration uses public operations or explicit capability
-   contracts.
-6. The UI invokes application operations and presents their outcomes.
-7. Dependency composition constructs and connects concrete implementations.
+4. Adapters implement contracts using storage and providers.
+5. Cross-module collaboration uses public operations or explicit capabilities.
+6. The UI invokes application operations and presents outcomes.
+7. Dependency composition constructs and connects implementations.
 
-Public operations and their consumers are identified during detailed design.
-Review cross-module dependencies for cycles and conflicting ownership.
+Review collaborations for cycles and conflicting ownership.
 
-Where an operation requires several persistent effects, define the
-confirmation boundary and recovery evidence before implementing the writes.
+Operations with several persistent effects define their confirmation
+boundary and recovery evidence before the affected writes are implemented.
 
 ## 9. Design patterns in the structure
 
-| Pattern or technique | Structural realization |
+| Pattern or technique | Realization |
 | --- | --- |
-| Factory function | `providers/llm/factory.py` selects and constructs a client. |
-| Dependency injection | `dependencies.py` supplies collaborators to services and adapters. |
-| Adapter | Module adapter packages translate application contracts to technical capabilities. |
-| Repository | Module persistence contracts and their SQLite implementations. |
+| Factory function | `providers/llm/factory.py` constructs the selected client. |
+| Dependency injection | `dependencies.py` supplies collaborators. |
+| Adapter | Technology-specific module packages implement application capabilities. |
+| Repository | Persistence contracts and their SQLite implementations. |
 
-SOLID principles guide the review of responsibilities, extension points,
-contract behavior, interface scope, and dependency direction.
+SOLID guides review of responsibilities, extension points, substitution,
+interface scope, and dependency direction.
 
 Singleton and Unit of Work remain candidates for specific lifecycle and
-coordination requirements. Their adoption requires a defined problem,
-implementation scope, and verification plan.
+coordination problems.
 
 ## 10. Test organization
 
-`tests/unit/` contains isolated checks of model rules and application decisions.
-Its structure follows the modules and technical components under examination.
+Unit tests examine model invariants and service decisions using controlled
+collaborators.
 
-`tests/integration/` checks real collaborations, including SQLite repositories,
-schema changes, file operations, and provider translation where applicable.
+Integration tests examine actual persistence, file coordination,
+provider translation, and other technical guarantees.
 
-Test filenames identify the responsibility examined.
+Test filenames identify the responsibility being examined.
 
-```text
-tests/
-├── unit/
-│   └── modules/
-│       └── projects/
-│           ├── test_project.py
-│           └── test_services.py
-└── integration/
-    └── modules/
-        └── projects/
-            └── test_sqlite_repository.py
-```
+Shared preparation is introduced in the nearest suitable `conftest.py`
+when needed.
 
-Shared fixtures are introduced in the nearest suitable `conftest.py` when
-tests need common preparation.
-
-Controlled substitutes implement the capabilities required by unit tests.
-Their tested scope is recorded separately from integration guarantees such
-as persistence after restart.
+The [verification strategy](verification-strategy.md) defines test execution,
+scenario scope, and evidence reporting.
 
 ## 11. Evolution and review
 
-Each implementation increment records its correspondence to requirements,
-use cases, models, contracts, and checks.
+Each increment connects its files to requirements, use cases, models,
+contracts, and checks.
 
-Review the organization when a change reveals unclear ownership, dependency
-cycles, excessive responsibility in one component, or incompatible
-confirmation boundaries.
+Review the structure when implementation reveals unclear ownership,
+dependency cycles, or incompatible confirmation boundaries.
 
-Files and packages can be refined while preserving the agreed operation
-semantics and updating their documented responsibilities.
+The following details carry forward.
 
-The current continuity work includes UI refinement, concrete recovery
-representations, transaction coordination, and selection of search and
-document-generation implementations.
+- Concrete recovery representations.
+- Transactions involving several repositories and files.
+- Source and working-document deletion policies.
+- Provider changes during running or recoverable requests.
+- Conversation selection and project-transfer control placement.
+- Document-preview and version-selection details.
+- Search and generation implementations.
+
+Refinements preserve identifiable responsibilities and update the related
+design and verification references.
