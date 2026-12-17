@@ -58,7 +58,7 @@ resumes an interrupted reading, UC-03 continues from the first pending part.
 
 - [R4. Save and resume project work](../functional-specification.md#r4-save-and-resume-project-work) governs retrieval from other conversations in the same project, selection of relevant saved work, and resumption from a saved point.
 - [Work through a reading and recover saved work](../../design/components-and-interfaces.md#4-work-through-a-reading-and-recover-saved-work) describes retrieval with provenance, clarification of ambiguous requests, and comparisons that draw on saved reading analyses.
-- [Project work, conversations, and workflow state](../../design/architecture.md#2-project-work-conversations-and-workflow-state) describes how the project preserves saved work, the point at which the user can continue, and the history of each conversation.
+- [Project work, conversations, and operation state](../../design/architecture.md#2-project-work-conversations-and-operation-state) describes saved academic work, conversation histories, activity progress, and recovery of pending operations.
 
 ### Planned checks
 

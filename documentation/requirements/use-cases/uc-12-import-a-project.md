@@ -62,7 +62,7 @@ import the same project follows the independent copy rule in extension 3a.
 
 - [R8. Transfer a saved project through the interface](../functional-specification.md#r8-transfer-a-saved-project-through-the-interface) governs restoration in a compatible installation, independent copies, and preservation of existing projects.
 - [Export and import a project](../../design/components-and-interfaces.md#7-export-and-import-a-project) describes the destination checks and reconstruction of relationships between records and files.
-- [Local operation and external integrations](../../design/architecture.md#4-local-operation-and-external-integrations) describes the use of the destination installation's configuration.
+- [Local operation and providers](../../design/architecture.md#4-local-operation-and-providers) describes installation-specific configuration, provider selection, and integration availability. The imported project uses the destination installation's configuration for subsequent operations.
 - [Consistency of records and files](../../design/architecture.md#5-consistency-of-records-and-files) describes verification before availability and recovery on retry.
 
 ### Planned checks
