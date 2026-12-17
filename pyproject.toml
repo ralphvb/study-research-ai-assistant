@@ -12,3 +12,11 @@ dependencies=[
     "pypdf>=7.1.1",
     "streamlit>=1.67.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
