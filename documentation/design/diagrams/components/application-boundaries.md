@@ -1,26 +1,27 @@
 # Application Boundaries — Component View
 
-This view describes the responsibilities and dependency boundaries of the
-assistant's modular application.
+This view describes the responsibilities and dependency boundaries of
+architecture version 1.0.
 
-It follows the [architecture](../../architecture.md) and
-[components and interfaces](../../components-and-interfaces.md).
+It follows the [architecture](../../architecture.md),
+[components and interfaces](../../components-and-interfaces.md), and
+[user interface](../../user-interface.md).
+
 The package locations are defined in
 [source-code organization](../../source-code-organization.md).
 
-The view supports R1–R8 by showing how application operations use contracts
-and technical implementations.
+The view supports R1–R10.
 
 ## Dependency boundaries
 
 ```mermaid
 flowchart TD
     UI["User interface"]
-    S["Application services"]
+    S["Application operations and services"]
     M["Domain models"]
-    C["Application capability contracts"]
-    A["Module adapters"]
-    T["Storage and technical providers"]
+    C["Capability contracts"]
+    A["Technical adapters"]
+    T["Storage and providers"]
 
     UI --> S
     S --> M
@@ -31,61 +32,86 @@ flowchart TD
 ```
 
 Solid arrows represent permitted dependency directions between the displayed
-responsibilities. The dashed arrow represents implementation of an application
+responsibilities. The dashed arrow represents implementation of a capability
 contract.
 
 The contract-to-model dependency applies when a capability exchanges domain
-objects. Individual contracts define the data required by their consumers.
+objects. Each contract defines the data its consumers require.
 
 ## Responsibilities and locations
 
 | Participant | Responsibility | Target location |
 | --- | --- | --- |
-| User interface | Translate user actions into application operations and present their outcomes. | `sr_assistant/ui/` |
-| Application services | Apply rules, coordinate collaborators, and determine whether an operation can proceed or be confirmed. | `sr_assistant/modules/<module>/services.py` |
-| Domain models | Represent concepts and protect their applicable invariants. | Named model files within each module. |
-| Application capability contracts | Define the inputs, results, effects, and recovery behavior required from collaborators. | `sr_assistant/modules/<module>/contracts.py` |
-| Module adapters | Translate between application contracts and concrete technologies. | `sr_assistant/modules/<module>/adapters/` |
-| Storage and technical providers | Supply database, filesystem, model, reading, search, and generation mechanisms. | `sr_assistant/storage/` and `sr_assistant/providers/` |
+| User interface | Receive requests, selections, attachments, and decisions and present their outcomes. | `sr_assistant/ui/` |
+| Application operations and services | Apply rules, coordinate collaborators, and determine operation progression and confirmation. | Functional module services and application-level provider operations. |
+| Domain models | Represent concepts and protect applicable invariants. | Named model files within functional modules. |
+| Capability contracts | Define inputs, outcomes, effects, and required recovery behavior. | Module contracts and shared capability interfaces. |
+| Technical adapters | Translate application capabilities into concrete technical interactions. | Module adapter packages and provider client implementations. |
+| Storage and providers | Supply database, filesystem, model, reader, search, and generation mechanisms. | `sr_assistant/storage/` and `sr_assistant/providers/` |
+
+Functional modules own their related concepts and operations.
+Cross-module collaboration uses public application operations or explicit
+capability contracts.
 
 ## Composition
 
-`sr_assistant/dependencies.py` constructs the services and their concrete
+`sr_assistant/dependencies.py` constructs services and connects their concrete
 collaborators.
 
-A service receives the capabilities it needs. For example, project creation
-receives a purpose evaluator and persistence operations through application
-contracts.
+The language-model factory constructs the selected client using its local
+configuration.
 
-At runtime, the service invokes the supplied adapter. The service's source
-dependencies remain expressed through its application contracts.
+At runtime, application operations invoke supplied implementations through
+their capability contracts.
 
-The language-model factory constructs the selected provider client.
-Dependency composition connects that client to the relevant module adapters.
+Composition also supplies the UI with the operations needed for general
+provider selection and diagnostics.
 
-## Example mapping
+## Interaction areas
 
-| Application need | Contract responsibility | Concrete implementation |
+| UI area | Application responsibility |
+| --- | --- |
+| Project selection and creation | Establish project context and coordinate purpose verification and creation. |
+| Conversation | Handle academic requests, attachments, clarifications, and decisions. |
+| Project documents | Retrieve the selected project's sources and working documents and execute their actions. |
+| Provider controls | Select the capability for subsequent model-assisted requests and execute an identified diagnostic. |
+
+Document navigation becomes visible when a project is selected.
+
+Provider controls remain available before project selection.
+
+The UI presents state and outcomes returned by application operations.
+Services determine prerequisites and persistent effects.
+
+## Example mappings
+
+| Need | Contract responsibility | Implementation |
 | --- | --- | --- |
 | Evaluate an academic purpose. | Return an academic decision, rejection, clarification, or interrupted outcome. | `projects/adapters/llm/purpose_evaluator.py` |
-| Persist project creation. | Save and recover the project and its creation outcome according to the confirmation contract. | `projects/adapters/sqlite/repository.py` |
+| Persist creation. | Save and recover the project and creation outcome under the confirmation contract. | `projects/adapters/sqlite/repository.py` |
+| Access a source file. | Resolve the selected source within its project and report file availability. | `source_documents/adapters/filesystem/source_files.py` |
 | Generate a document copy. | Produce a file from the selected content, presentation, and format. | `working_documents/adapters/generator/document.py` |
-| Execute a research query. | Return consulted material and sources under the research contract. | `research/adapters/search/external.py` |
+| Execute a research query. | Return consulted material and sources. | `research/adapters/search/external.py` |
+
+Deletion combines the responsible module's operation, confirmation,
+persistence, and file capabilities according to its policy.
+
+Provider diagnostics use the selected client's common interface and preserve
+the identity of the provider tested.
 
 ## Scope and verification
 
-The diagram groups responsibilities across the application. Functional modules
-can contain several models, services, contracts, and adapters.
+The diagram groups responsibilities across the application.
+A participant can be realized through several packages, classes, and
+functions.
 
-Cross-module collaboration, runtime sequences, transaction boundaries, and
-recovery mechanisms are developed in their corresponding operation contracts
-and interaction views.
+Runtime sequences, transaction boundaries, deletion policies, and recovery
+mechanisms are defined in the corresponding contracts and interaction views.
 
-Review this view against the implemented dependencies. Exercise services with
-controlled collaborators, then verify the concrete adapters and their required
-integration guarantees.
+Review the implemented dependencies and exercise services with controlled
+collaborators.
 
-The draft UI structure and detailed recovery mechanisms carry forward into
-implementation refinement.
+Verify concrete adapters for the persistence, file, provider, and generation
+guarantees required by their operations.
 
 [Diagram guide](../../diagram-guide.md)
