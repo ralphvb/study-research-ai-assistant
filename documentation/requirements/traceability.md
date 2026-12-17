@@ -134,7 +134,8 @@ defines the behavior to refine for each operation.
 | Transfer controls | R8. | Complete their placement and application-level interaction. |
 | Recovery and transactions | Relevant persistent operations. | Define representations, confirmation boundaries, and concrete recovery mechanisms. |
 
-VS-27–VS-28 are completed against the agreed deletion policies.
+VS-27–VS-28 will be finalized and executed after the deletion policies
+and their recovery behavior have been defined.
 
 Provider-change checks for academic operations are added when their
 continuation semantics are defined. VS-33 examines a diagnostic attempt.
