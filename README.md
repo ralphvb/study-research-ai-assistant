@@ -73,6 +73,194 @@ When verifying the same setup on two computers, compare the output of
 `git rev-parse HEAD` and check `git status --short` for local changes.
 The Python 3.12 patch version and interpreter path may differ.
 
+## Continuous integration
+
+GitHub Actions starts CI through `.github/workflows/ci.yml`.
+
+The workflow runs:
+
+- When a pull request targeting `main` is opened, updated with new commits,
+  or reopened.
+- When changes are pushed to `main`, including merged pull requests.
+- When execution is requested manually. This requires the workflow to
+  exist on the repository's default branch.
+
+Open a pull request targeting `main` to check a development branch.
+
+### Workflow organization
+
+| File under `.github/workflows/` | Responsibility |
+| --- | --- |
+| `ci.yml` | Declare events and call verification workflows. |
+| `environment.yml` | Verify Python and locked environment preparation. |
+| `documentation.yml` | Check Markdown formatting and internal links. |
+| `trivy.yml` | Check indexed files for secrets and locked dependencies for vulnerabilities. |
+| `semgrep.yml` | Run blocking and audit rules against indexed Python files. |
+
+Reusable workflows declare `workflow_call`.
+Their jobs are independent and may run concurrently.
+
+Each job prepares its own execution environment.
+
+### Repository automation
+
+Security policies and supporting scripts reside in `.github/security/`.
+
+They support local development and CI. They are separate from the
+`sr_assistant` application package and are not required to run the
+assistant.
+
+| File under `.github/security/` | Purpose |
+| --- | --- |
+| `tools.toml` | Tool versions, rule-source revision, and dependency threshold. |
+| `trivy.yaml` | General Trivy output settings. |
+| `trivy-secret.yaml` | Secret-scanning path policy. |
+| `exceptions.json` | Exact, reviewed, time-limited exceptions. |
+| `semgrep/` | Selected local rules and their license. |
+| `fetch_semgrep_rules.py` | Obtain the pinned rule sources. |
+| `security.py` | Prepare indexed snapshots, run scanners, and apply policy. |
+| `install_trivy.sh` | Install the selected native Trivy release. |
+
+### Documentation checks
+
+Documentation checks examine `README.md` and Markdown files under
+`documentation/`.
+
+| Check | Tool | Configuration |
+| --- | --- | --- |
+| Markdown formatting | markdownlint-cli2 0.24.2 | `.markdownlint.jsonc` |
+| Local files and heading anchors | lychee 0.24.2 | `.lychee.toml` |
+
+Internal-link checking does not request external websites.
+Links inside code examples are excluded.
+
+Tools are installed automatically in GitHub Actions.
+The workflow does not automatically modify documentation.
+
+### Local environment check
+
+Run commands from the repository root:
+
+```bash
+uv --version
+uv python install
+uv sync --locked
+uv run --locked python --version
+uv run --locked python -c "import sys; print(sys.executable)"
+```
+
+CI uses uv 0.13.9. Record relevant differences when comparing local and
+CI results.
+
+### Local documentation checks
+
+Local execution requires Node.js 24 with npm and lychee 0.24.2.
+
+```bash
+npx --yes markdownlint-cli2@0.24.2 --config .markdownlint.jsonc "README.md" "documentation/**/*.md"
+lychee --config .lychee.toml "README.md" "documentation/**/*.md"
+```
+
+### Security setup and local hooks
+
+The initial native installer supports Linux/WSL x86-64.
+
+Local hooks require Git, uv, Node.js 24 with npm, and Trivy.
+Semgrep is obtained through uv as an isolated tool.
+
+Download the selected rule sources and install Trivy:
+
+```bash
+uv run --no-project --python 3.12 python .github/security/fetch_semgrep_rules.py
+bash .github/security/install_trivy.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Commit the downloaded rule files and their license with this increment.
+
+Install pre-commit and its Git hook:
+
+```bash
+sr_pre_commit_version="$(
+  uv run --no-project --python 3.12 \
+    python .github/security/security.py precommit-version
+)"
+uv tool install --python 3.12 "pre-commit==$sr_pre_commit_version"
+uv tool run --from "pre-commit==$sr_pre_commit_version" pre-commit install
+```
+
+Hook installation is required in each clone.
+Committing `.pre-commit-config.yaml` does not install it automatically.
+
+Stage the intended changes before running the security checks.
+They read regular files from the Git index, not unstaged working-tree
+contents.
+
+Run all local hooks against tracked files:
+
+```bash
+uv tool run --from pre-commit==4.7.0 pre-commit run --all-files
+```
+
+Run complete security profiles:
+
+```bash
+uv run --no-project --python 3.12 python .github/security/security.py secrets --all
+uv run --no-project --python 3.12 python .github/security/security.py dependencies --all
+uv run --no-project --python 3.12 python .github/security/security.py blocking --all
+uv run --no-project --python 3.12 python .github/security/security.py audit --all
+```
+
+### Security policy
+
+| Result | Local commit | CI security result |
+| --- | --- | --- |
+| Unresolved secret finding | Block | Fail |
+| Unexcepted blocking Semgrep finding | Block | Fail |
+| Semgrep audit finding | Report | Report without failing |
+| HIGH or CRITICAL dependency vulnerability | Manual local check available | Fail |
+| Other dependency severity | Manual local check available | Report |
+| Incomplete or failed required scan | Block | Fail |
+
+Dependency scanning includes development dependencies and vulnerabilities
+without an available fix.
+
+Security exit codes are:
+
+- 0: The profile completed without unexcepted blocking findings.
+- 1: Blocking findings were reported.
+- 2: The check could not complete.
+
+Exceptions match the reported `profile`, `id`, `path`, `line`, `package`,
+`version`, and `severity` exactly. Each exception also requires a nonblank
+`reason`, a nonblank `reviewer`, and an `expires` date in `YYYY-MM-DD`
+format, evaluated in UTC. Expired exceptions fail validation.
+
+Real exposed credentials must be removed and revoked or rotated.
+Audit findings require review even when the automated result is successful.
+
+CI runs each check through its responsible reusable workflow.
+It does not additionally run the complete pre-commit configuration.
+
+### Verification scope
+
+Security snapshots exclude unstaged content, untracked files, symlinks,
+submodules, and historical commits.
+
+A successful environment check confirms environment preparation.
+Documentation checks examine formatting and local links.
+Security checks examine the configured patterns and available
+vulnerability information.
+
+Application correctness, academic-task quality, semantic documentation
+consistency, and Mermaid rendering require separate verification.
+
+Unit and integration test execution remain pending.
+
+See the
+[verification strategy](documentation/design/verification-strategy.md#31-continuous-integration)
+for scope, policy, and evidence requirements.
+
 ## Local inference with Ollama
 
 Run these commands in the same Linux or WSL2 environment where you run the
