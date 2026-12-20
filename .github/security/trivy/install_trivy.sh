@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 
 if [[ "$(uname -s):$(uname -m)" != "Linux:x86_64" ]]; then
   echo "This installer supports Linux/WSL x86-64." >&2
