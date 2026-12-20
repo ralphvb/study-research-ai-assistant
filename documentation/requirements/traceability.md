@@ -176,3 +176,43 @@ Link implemented tests or recorded results when available.
 Controlled substitutes support conclusions within their tested scope.
 Durability, file coordination, generation fidelity, and restart recovery
 require corresponding integration evidence.
+
+### CI bootstrap status
+
+The independent CI increment is based on `main`.
+
+`.github/workflows/ci.yml` calls the environment, documentation, Trivy,
+and Semgrep reusable workflows.
+
+Security policies and supporting scripts reside in `.github/security/`,
+outside the application package.
+
+| Area | Configured scope | Execution evidence |
+| --- | --- | --- |
+| Repository organization | Application and development-support responsibilities remain separate. | Pending implementation review. |
+| Environment | Python and locked dependency preparation. | Pending real execution. |
+| Documentation | Markdown formatting and internal links. | Pending real execution. |
+| Local hooks | Markdown, indexed secret checks, and selected Python rules. | Pending execution in each relevant environment. |
+| Trivy secrets | Regular indexed files and configured secret rules. | Pending synthetic cases and baseline examination. |
+| Trivy dependencies | uv.lock, including development dependencies. | Pending coverage and threshold verification. |
+| Semgrep | Pinned blocking and audit rules on indexed Python files. | Pending positive, negative, and incomplete-scan cases. |
+| Exceptions | Exact matching, review information, and expiration. | Pending verification. |
+| Merge enforcement | Required repository checks. | Pending settings inspection and a real PR check. |
+
+Record the implementation revision, tested revision, event, indexed scope,
+tool and rule versions, Trivy database information, procedure, execution
+URL when applicable, observed result, duration, limitations, and follow-up.
+
+For pull-request runs, distinguish the provisional merge revision examined
+from the source revision.
+
+Existing findings require examination and correction or an explicit
+exception. They are not automatically accepted as a baseline.
+
+Passing security checks establishes only the observations obtained with
+the configured rules, available vulnerability information, and scanned
+inputs.
+
+Application correctness, academic-task quality, semantic documentation
+consistency, unit tests, integration tests, and Mermaid rendering require
+their corresponding evidence.
