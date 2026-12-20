@@ -1,0 +1,38 @@
+name: Documentation
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check Markdown formatting
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25
+        with:
+          config: .markdownlint.jsonc
+          fix: false
+          globs: |
+            README.md
+            documentation/**/*.md
+
+      - name: Check internal links
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --config .lychee.toml
+            "README.md"
+            "documentation/**/*.md"
+          fail: true
+          failIfEmpty: true

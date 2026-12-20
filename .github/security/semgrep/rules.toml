@@ -1,0 +1,13 @@
+[profiles]
+blocking = [
+  "python/lang/security/audit/eval-detected.yaml",
+  "python/lang/security/audit/exec-detected.yaml",
+  "python/lang/security/audit/subprocess-shell-true.yaml",
+  "python/lang/security/deserialization/avoid-pyyaml-load.yaml",
+]
+
+audit = [
+  "python/lang/security/audit/formatted-sql-query.yaml",
+  "python/lang/security/audit/dangerous-system-call-audit.yaml",
+  "python/lang/security/deserialization/pickle.yaml",
+]

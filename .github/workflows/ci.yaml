@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  environment:
+    uses: ./.github/workflows/environment.yaml
+
+  documentation:
+    uses: ./.github/workflows/documentation.yaml
+
+  trivy:
+    uses: ./.github/workflows/trivy.yaml
+
+  semgrep:
+    uses: ./.github/workflows/semgrep.yaml

@@ -1,0 +1,33 @@
+minimum_pre_commit_version: "4.7.0"
+
+default_stages:
+  - pre-commit
+
+repos:
+  - repo: local
+    hooks:
+      - id: markdown-format
+        name: Markdown formatting
+        language: unsupported
+        entry: npx --yes markdownlint-cli2@0.24.2 --config .markdownlint.jsonc
+        files: '^(README\.md|documentation/.*\.md)$'
+
+      - id: trivy-secrets
+        name: Trivy secrets
+        language: unsupported
+        entry: uv run --no-project --python 3.12 python .github/security/security.py secrets --
+        types:
+          - file
+
+      - id: semgrep-blocking
+        name: Semgrep blocking rules
+        language: unsupported
+        entry: uv run --no-project --python 3.12 python .github/security/security.py blocking --
+        files: '(\.py$|^\.github/security/)'
+
+      - id: semgrep-audit
+        name: Semgrep audit rules
+        language: unsupported
+        entry: uv run --no-project --python 3.12 python .github/security/security.py audit --
+        files: '(\.py$|^\.github/security/)'
+        verbose: true

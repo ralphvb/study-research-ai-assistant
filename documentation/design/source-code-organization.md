@@ -224,6 +224,84 @@ the corresponding test area when their execution method is defined.
 Search and generation provider files are selected during their implementation
 increments.
 
+### 2.1 Repository automation and development support
+
+The application organization above is complemented by repository
+automation and development-support files.
+
+These files belong to construction and verification.
+They are separate from the `sr_assistant` application package.
+
+```text
+.github/
+├── workflows/
+│   ├── ci.yaml
+│   ├── environment.yaml
+│   ├── documentation.yaml
+│   ├── semgrep.yaml
+│   └── trivy.yaml
+└── security/
+    ├── security.py
+    ├── tools.toml
+    ├── exceptions.json
+    ├── semgrep/
+    │   ├── fetch_semgrep_rules.py
+    │   ├── rules.toml
+    │   └── rules/
+    │       ├── LICENSE.txt
+    │       ├── blocking/
+    │       └── audit/
+    └── trivy/
+        ├── install_trivy.sh
+        ├── trivy.yaml
+        └── trivy-secret.yaml
+```
+
+| Location | Responsibility |
+| --- | --- |
+| `.github/workflows/ci.yaml` | Coordinate CI activation and verification workflows. |
+| `.github/workflows/environment.yaml` | Verify Python and dependency preparation. |
+| `.github/workflows/documentation.yaml` | Check Markdown and internal links. |
+| `.github/workflows/trivy.yaml` | Coordinate secret and dependency checks. |
+| `.github/workflows/semgrep.yaml` | Coordinate blocking and audit code checks. |
+| `.github/security/security.py` | Prepare indexed snapshots, coordinate scanners, and apply result policies. |
+| `.github/security/tools.toml` | Record scanner versions, rule-source revision, and dependency thresholds. |
+| `.github/security/exceptions.json` | Record exact, reviewed, expiring exceptions. |
+| `.github/security/semgrep/rules.toml` | Declare selected blocking and audit rule sources. |
+| `.github/security/semgrep/fetch_semgrep_rules.py` | Obtain and prepare the selected rule sources. |
+| `.github/security/semgrep/rules/` | Retain selected rule files and their license. |
+| `.github/security/trivy/install_trivy.sh` | Install the selected native Trivy release. |
+| `.github/security/trivy/trivy.yaml` | Configure general Trivy output. |
+| `.github/security/trivy/trivy-secret.yaml` | Configure the secret-scanning path policy. |
+| `.pre-commit-config.yaml` | Select local commit-time checks. |
+| `.markdownlint.jsonc` | Configure Markdown rules. |
+| `.lychee.toml` | Configure local-link checks. |
+
+The `.github/security/` location is a repository convention.
+Its scripts support both local hooks and GitHub Actions.
+
+Shared coordination and cross-tool policies remain directly under
+`security/`. Tool-specific files reside under `semgrep/` or `trivy/`.
+
+The Semgrep downloader and coordinator read the same `rules.toml`
+manifest. The coordinator does not import the downloader.
+
+The scripts are standalone development tools.
+They do not introduce additional application packages or functional
+modules.
+
+Application models, services, contracts, providers, storage, and UI do not
+import these scripts or depend on the scanners.
+
+Running the assistant does not require scanner installation.
+Changing a scanner does not require changing academic operations.
+
+Reusable workflows reside directly in `.github/workflows/`.
+Supporting scripts and policy files reside outside that directory.
+
+This organization records construction and verification support while
+preserving architecture version 1.0.
+
 ## 3. Entry point and composition
 
 | File | Responsibility |
