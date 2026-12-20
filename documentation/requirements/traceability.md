@@ -181,21 +181,36 @@ require corresponding integration evidence.
 
 The independent CI increment is based on `main`.
 
-`.github/workflows/ci.yml` calls the environment, documentation, Trivy,
+`.github/workflows/ci.yaml` calls the environment, documentation, Trivy,
 and Semgrep reusable workflows.
 
-Security policies and supporting scripts reside in `.github/security/`,
-outside the application package.
+Shared security coordination and cross-tool policies reside directly
+under `.github/security/`.
+
+Semgrep-specific files reside in `.github/security/semgrep/`.
+Trivy-specific files reside in `.github/security/trivy/`.
+
+These construction and verification files remain outside the application
+package and preserve architecture version 1.0.
+
+The Semgrep downloader and coordinator share the rule inventory through
+`semgrep/rules.toml`.
+
+The local pickle rule file retains only `avoid-pickle`.
+The remaining selected rule files and the retained upstream license
+follow the pinned source revision.
 
 | Area | Configured scope | Execution evidence |
 | --- | --- | --- |
-| Repository organization | Application and development-support responsibilities remain separate. | Pending implementation review. |
+| Repository organization | Shared files and tool-specific directories have explicit responsibilities. | Pending review of the reorganized revision. |
+| Workflow coordination | Exact references to four reusable workflow files. | Pending validation in a real PR run. |
 | Environment | Python and locked dependency preparation. | Pending real execution. |
-| Documentation | Markdown formatting and internal links. | Pending real execution. |
+| Documentation | Markdown formatting, final newlines, and internal links. | Pending real execution. |
 | Local hooks | Markdown, indexed secret checks, and selected Python rules. | Pending execution in each relevant environment. |
 | Trivy secrets | Regular indexed files and configured secret rules. | Pending synthetic cases and baseline examination. |
 | Trivy dependencies | uv.lock, including development dependencies. | Pending coverage and threshold verification. |
-| Semgrep | Pinned blocking and audit rules on indexed Python files. | Pending positive, negative, and incomplete-scan cases. |
+| Semgrep rule preparation | Pinned sources, shared manifest, selected pickle rule, and retained license. | Pending reproduction after reorganization. |
+| Semgrep scanning | Blocking and audit rules on indexed Python files. | Pending positive, negative, and incomplete-scan cases. |
 | Exceptions | Exact matching, review information, and expiration. | Pending verification. |
 | Merge enforcement | Required repository checks. | Pending settings inspection and a real PR check. |
 
