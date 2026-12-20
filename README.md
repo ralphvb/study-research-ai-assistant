@@ -75,7 +75,7 @@ The Python 3.12 patch version and interpreter path may differ.
 
 ## Continuous integration
 
-GitHub Actions starts CI through `.github/workflows/ci.yml`.
+GitHub Actions starts CI through `.github/workflows/ci.yaml`.
 
 The workflow runs:
 
@@ -91,11 +91,11 @@ Open a pull request targeting `main` to check a development branch.
 
 | File under `.github/workflows/` | Responsibility |
 | --- | --- |
-| `ci.yml` | Declare events and call verification workflows. |
-| `environment.yml` | Verify Python and locked environment preparation. |
-| `documentation.yml` | Check Markdown formatting and internal links. |
-| `trivy.yml` | Check indexed files for secrets and locked dependencies for vulnerabilities. |
-| `semgrep.yml` | Run blocking and audit rules against indexed Python files. |
+| `ci.yaml` | Declare events and call verification workflows. |
+| `environment.yaml` | Verify Python and locked environment preparation. |
+| `documentation.yaml` | Check Markdown formatting and internal links. |
+| `trivy.yaml` | Check indexed files for secrets and locked dependencies for vulnerabilities. |
+| `semgrep.yaml` | Run blocking and audit rules against indexed Python files. |
 
 Reusable workflows declare `workflow_call`.
 Their jobs are independent and may run concurrently.
@@ -104,22 +104,28 @@ Each job prepares its own execution environment.
 
 ### Repository automation
 
-Security policies and supporting scripts reside in `.github/security/`.
+Shared security coordination and policies reside in `.github/security/`.
+Tool-specific files reside in its `semgrep/` and `trivy/` directories.
 
-They support local development and CI. They are separate from the
-`sr_assistant` application package and are not required to run the
-assistant.
+These files support construction and verification.
+Running the assistant does not require installing the scanners.
 
 | File under `.github/security/` | Purpose |
 | --- | --- |
 | `tools.toml` | Tool versions, rule-source revision, and dependency threshold. |
-| `trivy.yaml` | General Trivy output settings. |
-| `trivy-secret.yaml` | Secret-scanning path policy. |
 | `exceptions.json` | Exact, reviewed, time-limited exceptions. |
-| `semgrep/` | Selected local rules and their license. |
-| `fetch_semgrep_rules.py` | Obtain the pinned rule sources. |
 | `security.py` | Prepare indexed snapshots, run scanners, and apply policy. |
-| `install_trivy.sh` | Install the selected native Trivy release. |
+| `semgrep/rules.toml` | Select blocking and audit rule sources. |
+| `semgrep/fetch_semgrep_rules.py` | Obtain the pinned rule sources. |
+| `semgrep/rules/` | Retain selected local rules and their license. |
+| `trivy/install_trivy.sh` | Install the selected native Trivy release. |
+| `trivy/trivy.yaml` | Configure general Trivy output. |
+| `trivy/trivy-secret.yaml` | Configure the secret-scanning path policy. |
+
+The downloader and coordinator read the same Semgrep rule manifest.
+
+CI uses committed rule files.
+Downloading rule sources is a preparation or maintenance operation.
 
 ### Documentation checks
 
@@ -161,22 +167,21 @@ npx --yes markdownlint-cli2@0.24.2 --config .markdownlint.jsonc "README.md" "doc
 lychee --config .lychee.toml "README.md" "documentation/**/*.md"
 ```
 
+Markdown files must end with a newline character.
+
 ### Security setup and local hooks
 
 The initial native installer supports Linux/WSL x86-64.
 
 Local hooks require Git, uv, Node.js 24 with npm, and Trivy.
-Semgrep is obtained through uv as an isolated tool.
+Semgrep runs with Python 3.12 through uv as an isolated tool.
 
-Download the selected rule sources and install Trivy:
+Install Trivy:
 
 ```bash
-uv run --no-project --python 3.12 python .github/security/fetch_semgrep_rules.py
-bash .github/security/install_trivy.sh
+bash .github/security/trivy/install_trivy.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
-
-Commit the downloaded rule files and their license with this increment.
 
 Install pre-commit and its Git hook:
 
@@ -186,7 +191,7 @@ sr_pre_commit_version="$(
     python .github/security/security.py precommit-version
 )"
 uv tool install --python 3.12 "pre-commit==$sr_pre_commit_version"
-uv tool run --from "pre-commit==$sr_pre_commit_version" pre-commit install
+uv tool run --python 3.12 --from "pre-commit==$sr_pre_commit_version" pre-commit install
 ```
 
 Hook installation is required in each clone.
@@ -199,7 +204,7 @@ contents.
 Run all local hooks against tracked files:
 
 ```bash
-uv tool run --from pre-commit==4.7.0 pre-commit run --all-files
+uv tool run --python 3.12 --from pre-commit==4.7.0 pre-commit run --all-files
 ```
 
 Run complete security profiles:
@@ -210,6 +215,34 @@ uv run --no-project --python 3.12 python .github/security/security.py dependenci
 uv run --no-project --python 3.12 python .github/security/security.py blocking --all
 uv run --no-project --python 3.12 python .github/security/security.py audit --all
 ```
+
+### Maintaining Semgrep rules
+
+The selected sources are declared in
+`.github/security/semgrep/rules.toml`.
+
+Their upstream revision is recorded in
+`.github/security/tools.toml`.
+
+To prepare or verify the local rule files:
+
+```bash
+uv run --no-project --python 3.12 python .github/security/semgrep/fetch_semgrep_rules.py
+```
+
+Commit the selected rule files and their license.
+
+The downloader refuses to overwrite existing files with different
+contents. Updating the source revision therefore requires explicit
+review and replacement of the affected local files.
+
+The local `audit/pickle.yaml` retains only `avoid-pickle`.
+The downloader omits the upstream `avoid-cPickle`, `avoid-dill`, and
+`avoid-shelve` rules from that file.
+
+The remaining selected rule files are copied unchanged.
+The upstream license is retained as
+`.github/security/semgrep/rules/LICENSE.txt`.
 
 ### Security policy
 
@@ -224,6 +257,9 @@ uv run --no-project --python 3.12 python .github/security/security.py audit --al
 
 Dependency scanning includes development dependencies and vulnerabilities
 without an available fix.
+
+Semgrep blocking and audit behavior follows the selected profile,
+rather than the rule's severity label alone.
 
 Security exit codes are:
 
