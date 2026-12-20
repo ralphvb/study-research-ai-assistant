@@ -1,0 +1,11 @@
+{
+  "default": true,
+
+  // Preserve long tables, links, and diagram definitions.
+  "MD013": false,
+
+  // Allow repeated headings under different parent sections.
+  "MD024": {
+    "siblings_only": true
+  }
+}

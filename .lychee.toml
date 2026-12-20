@@ -1,0 +1,13 @@
+# Check local targets without requesting external websites.
+offline = true
+
+# Check links to Markdown headings.
+include_fragments = "anchor-only"
+
+# Treat links inside code examples as examples.
+include_verbatim = false
+
+# Recheck current files on each execution.
+cache = false
+
+no_progress = true

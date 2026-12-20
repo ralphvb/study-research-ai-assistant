@@ -175,6 +175,236 @@ uv run --locked python -m pytest
 
 Provider credentials and machine-specific configuration remain local.
 
+### 3.1 Continuous integration
+
+GitHub Actions automates verification through a coordinating workflow
+and reusable verification workflows.
+
+#### Activation
+
+Only `.github/workflows/ci.yaml` declares external activation events.
+
+| Event | Scope | Purpose |
+| --- | --- | --- |
+| Pull request opened, synchronized, or reopened | Target branch `main` | Check proposed changes before integration. |
+| Push | Branch `main` | Check the resulting branch state after an update. |
+| Manual dispatch | Selected branch, subject to the default-branch requirement | Request an additional check. |
+
+Development branches obtain automated checks through pull requests
+targeting `main`.
+
+#### Workflow responsibilities
+
+| Workflow | Scope |
+| --- | --- |
+| `environment.yaml` | Python installation, locked dependency synchronization, and runtime reporting. |
+| `documentation.yaml` | Markdown formatting and internal links. |
+| `trivy.yaml` | Secrets and dependency vulnerabilities. |
+| `semgrep.yaml` | Blocking and audit Python rules. |
+
+Reusable workflows declare `workflow_call`.
+Local calls select workflows from the same commit as the coordinator.
+
+Jobs are independent and may run concurrently.
+Each job prepares its own execution environment.
+
+Workflow references must match the committed filenames exactly.
+
+#### Environment and documentation
+
+The environment check uses uv 0.13.9 and `uv sync --locked`.
+
+Documentation checks examine `README.md` and Markdown files under
+`documentation/`.
+
+Markdownlint-cli2 0.24.2 uses `.markdownlint.jsonc`.
+MD013 is disabled to allow long lines. MD024 permits repeated headings
+under different parent sections.
+
+Other default rules remain active, including the requirement for a final
+newline character.
+
+Lychee 0.24.2 uses `.lychee.toml`.
+It checks local file targets and heading anchors without requesting
+external websites. Links inside code examples are excluded.
+
+Paths written as inline code are documentation statements rather than
+Markdown links. Their existence and semantic correctness require
+separate review.
+
+Tool installation requires network access.
+
+Passing these checks establishes their observed scope.
+Application correctness, semantic consistency, and Mermaid rendering
+require separate verification.
+
+Unit and integration test automation remain pending until their
+implementation and execution scope are incorporated into this branch.
+
+### 3.2 Security checks and local hooks
+
+Security automation resides in `.github/security/`, outside the
+`sr_assistant` application package.
+
+The application does not import the automation scripts or require scanners
+during normal execution.
+
+#### Shared configuration and tool-specific files
+
+The following files remain directly under `.github/security/`:
+
+- `tools.toml`: tool versions, Semgrep rule-source revision, and dependency
+  blocking severities.
+- `exceptions.json`: exact, reviewed, time-limited exceptions.
+- `security.py`: indexed snapshots, scanner coordination, and result
+  policies.
+
+Semgrep-specific files reside under `.github/security/semgrep/`:
+
+- `rules.toml`: selected sources grouped by blocking and audit profiles.
+- `fetch_semgrep_rules.py`: source retrieval and preparation.
+- `rules/`: committed rule files and their upstream license.
+
+Trivy-specific files reside under `.github/security/trivy/`:
+
+- `install_trivy.sh`: installation of the selected native release.
+- `trivy.yaml`: general scanner output settings.
+- `trivy-secret.yaml`: secret-scanning path policy.
+
+The downloader and coordinator read the same Semgrep rule manifest.
+The coordinator does not import the downloader.
+
+CI uses committed rule files rather than a changing registry ruleset.
+Rule retrieval is a preparation or maintenance operation.
+
+#### Indexed inputs
+
+`security.py` prepares temporary snapshots of regular files from Git-index
+blobs.
+
+Local hooks select files supplied by pre-commit.
+CI selects all applicable indexed files.
+
+When files under `.github/security/` change, local Semgrep checks examine
+all indexed Python files.
+
+Unstaged content, untracked files, symlinks, submodules, and historical
+commits are outside the snapshot scope.
+
+#### Selected rules
+
+| Semgrep rule | Initial policy |
+| --- | --- |
+| eval-detected | Block |
+| exec-detected | Block |
+| subprocess-shell-true | Block |
+| avoid-pyyaml-load | Block |
+| formatted-sql-query | Audit |
+| dangerous-system-call-audit | Audit |
+| avoid-pickle | Audit |
+
+The local `rules/audit/pickle.yaml` retains only `avoid-pickle` from
+the upstream file.
+
+The downloader omits `avoid-cPickle`, `avoid-dill`, and `avoid-shelve`,
+which are outside the initial selected scope.
+
+The remaining selected rule files are copied unchanged from the pinned
+revision. The upstream license is retained as `rules/LICENSE.txt`
+under the Semgrep directory.
+
+The downloader refuses to overwrite existing files with different
+contents. A rule-source update requires explicit review and replacement
+of the affected files.
+
+These policies apply to the selected patterns.
+A match does not independently prove exploitability.
+The selected rules do not cover every unsafe use of the relevant APIs.
+
+Blocking behavior follows the selected profile rather than the rule's
+severity label alone.
+
+#### Blocking policy
+
+| Result | Local commit | CI |
+| --- | --- | --- |
+| Unresolved secret finding | Block | Fail |
+| Unexcepted blocking Semgrep finding | Block | Fail |
+| Semgrep audit finding | Report | Report |
+| HIGH or CRITICAL dependency vulnerability | Manual check available | Fail |
+| Other dependency severity | Manual check available | Report |
+| Scanner failure or incomplete required analysis | Block | Fail |
+
+Trivy dependency checks include development dependencies and
+vulnerabilities without an available fix.
+
+The coordinator rejects Semgrep-reported errors and missing expected
+nonempty Python-file coverage.
+
+Dependency checks require Trivy to report uv.lock package coverage.
+
+These checks do not establish exhaustive vulnerability or secret detection.
+
+A hook with no applicable files may be skipped.
+This differs from a required scan that fails or cannot examine its
+expected inputs.
+
+#### Exceptions
+
+`exceptions.json` starts empty.
+
+An exception matches the exact reported profile, identifier, path, line,
+package, version, and severity.
+
+It also records a reason, reviewer, and UTC expiration date.
+Expired exceptions fail validation.
+
+Existing findings are not automatically accepted.
+They require correction or an explicit, reviewed exception.
+
+Real exposed credentials require removal and revocation or rotation.
+Confirmed risks from audit findings require a documented resolution even
+when the automated job remains successful.
+
+#### Evidence and acceptance
+
+Verify the following before declaring the increment complete:
+
+- Coordinator calls resolve to the committed reusable workflow files.
+- Tool-specific paths resolve after repository reorganization.
+- Rule preparation reproduces the selected committed rule files.
+- Recognized synthetic secret findings block commits and fail CI.
+- Indexed Markdown and example files are included in secret checking.
+- Partially staged files are examined using their indexed contents.
+- Untracked local configuration is not copied into snapshots.
+- Blocking Semgrep findings fail the check.
+- Audit findings are visible without automatically failing the check.
+- Scanner failures and incomplete analysis fail the check.
+- Missing rule files and expired exceptions fail validation.
+- HIGH and CRITICAL dependency findings fail regardless of fix availability.
+- CI detects blocking findings independently of local hook installation.
+
+Record the implementation revision, tested revision, event, indexed scope,
+tool versions, rule-source revision, Trivy database information, commands,
+execution duration, observed results, limitations, and follow-up.
+
+For pull-request runs, distinguish the provisional merge revision examined
+from the source revision.
+
+Dependency findings depend on the vulnerability information available at
+scan time. New findings can appear without a code change.
+
+#### Merge enforcement
+
+Executing checks and requiring them before integration are separate
+decisions.
+
+Repository rules must require the intended checks for `main`.
+Verify their effective names and behavior using a real pull request.
+
+Post-integration checks examine the resulting branch state.
+They cannot prevent an integration that already occurred.
+
 ## 4. Test data and controlled collaborators
 
 Each check specifies its initial state, inputs, and relevant collaborators.
@@ -409,3 +639,13 @@ review of the affected verification.
 - [Pytest integration practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html)
 - [Pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html)
 - [Uv development dependencies](https://docs.astral.sh/uv/concepts/projects/dependencies/#development-dependencies)
+- [GitHub reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
+- [Pre-commit documentation](https://pre-commit.com/)
+- [Semgrep CLI reference](https://docs.semgrep.dev/cli-reference)
+- [Semgrep rule sources](https://github.com/semgrep/semgrep-rules)
+- [Semgrep ignore behavior](https://docs.semgrep.dev/semgrepignore-v2-reference)
+- [Trivy Python coverage](https://trivy.dev/docs/latest/guide/coverage/language/python/)
+- [Trivy secret scanning](https://trivy.dev/docs/latest/scanner/secret/)
+- [Trivy filtering](https://trivy.dev/docs/latest/configuration/filtering/)
+- [Markdownlint rules](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md)
+- [Lychee configuration](https://lychee.cli.rs/guides/config/)
