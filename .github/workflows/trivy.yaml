@@ -25,7 +25,7 @@ jobs:
 
       - name: Install Trivy
         run: |
-          bash .github/security/install_trivy.sh
+          bash .github/security/trivy/install_trivy.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check indexed files for secrets

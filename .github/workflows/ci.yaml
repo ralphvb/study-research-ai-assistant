@@ -20,13 +20,13 @@ permissions:
 
 jobs:
   environment:
-    uses: ./.github/workflows/environment.yml
+    uses: ./.github/workflows/environment.yaml
 
   documentation:
-    uses: ./.github/workflows/documentation.yml
+    uses: ./.github/workflows/documentation.yaml
 
   trivy:
-    uses: ./.github/workflows/trivy.yml
+    uses: ./.github/workflows/trivy.yaml
 
   semgrep:
-    uses: ./.github/workflows/semgrep.yml
+    uses: ./.github/workflows/semgrep.yaml
