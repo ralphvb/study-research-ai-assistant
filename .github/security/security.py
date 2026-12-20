@@ -11,15 +11,9 @@ import sys
 from tempfile import TemporaryDirectory
 import tomllib
 
-from fetch_semgrep_rules import RULE_FILES
-
 
 SECURITY = Path(__file__).resolve().parent
 ROOT = Path(__file__).resolve().parents[2]
-
-POLICY = tomllib.loads(
-    (SECURITY / "tools.toml").read_text(encoding="utf-8")
-)
 
 MATCH_FIELDS = (
     "profile",
@@ -42,10 +36,12 @@ def run(command: list[str], cwd: Path = ROOT) -> bytes:
         timeout=600,
         shell=False,
     )
+
     if result.returncode:
         raise RuntimeError(
             f"{command[0]} failed with exit code {result.returncode}."
         )
+
     return result.stdout
 
 
@@ -62,7 +58,9 @@ def indexed_files() -> dict[str, str]:
         mode, object_id, stage = header.decode("ascii").split()
 
         if stage != "0":
-            raise RuntimeError("Resolve Git index conflicts before scanning.")
+            raise RuntimeError(
+                "Resolve Git index conflicts before scanning."
+            )
 
         if mode in {"100644", "100755"}:
             entries[os.fsdecode(raw_path)] = object_id
@@ -90,13 +88,23 @@ def load_exceptions() -> list[dict]:
                         "Exception line must be a nonnegative integer."
                     )
             elif not isinstance(entry[field], str):
-                raise ValueError(f"Exception {field} must be a string.")
+                raise ValueError(
+                    f"Exception {field} must be a string."
+                )
 
         for field in ("reason", "reviewer"):
-            if not isinstance(entry[field], str) or not entry[field].strip():
-                raise ValueError(f"Exception {field} must not be blank.")
+            if (
+                not isinstance(entry[field], str)
+                or not entry[field].strip()
+            ):
+                raise ValueError(
+                    f"Exception {field} must not be blank."
+                )
 
-        expiration = datetime.strptime(entry["expires"], "%Y-%m-%d").date()
+        expiration = datetime.strptime(
+            entry["expires"],
+            "%Y-%m-%d",
+        ).date()
 
         if expiration < today:
             raise ValueError(
@@ -116,7 +124,9 @@ def write_snapshot(
         path = PurePosixPath(name)
 
         if path.is_absolute() or ".." in path.parts:
-            raise ValueError(f"Unsupported indexed path: {name}")
+            raise ValueError(
+                f"Unsupported indexed path: {name}"
+            )
 
         target = directory.joinpath(*path.parts)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +142,9 @@ def relative_path(value: str, directory: Path) -> str:
     if not path.is_absolute():
         path = directory / path
 
-    return path.resolve().relative_to(directory.resolve()).as_posix()
+    return path.resolve().relative_to(
+        directory.resolve()
+    ).as_posix()
 
 
 def finding(
@@ -156,14 +168,28 @@ def finding(
     }
 
 
-def scan_trivy(profile: str, directory: Path) -> list[dict]:
+def scan_trivy(
+    profile: str,
+    directory: Path,
+    policy: dict,
+) -> list[dict]:
     """Run Trivy and normalize secret or dependency findings."""
-    version_output = run(["trivy", "--version"]).decode("utf-8")
-    match = re.search(r"(?m)^Version:\s+(\S+)", version_output)
-    expected = POLICY["tools"]["trivy"]
+    version_output = run(
+        ["trivy", "--version"]
+    ).decode("utf-8")
+    match = re.search(
+        r"(?m)^Version:\s+(\S+)",
+        version_output,
+    )
+    expected = policy["tools"]["trivy"]
 
-    if not match or match.group(1).removeprefix("v") != expected:
-        raise RuntimeError(f"Trivy {expected} is required.")
+    if (
+        not match
+        or match.group(1).removeprefix("v") != expected
+    ):
+        raise RuntimeError(
+            f"Trivy {expected} is required."
+        )
 
     print(f"Trivy {expected}", flush=True)
 
@@ -171,7 +197,7 @@ def scan_trivy(profile: str, directory: Path) -> list[dict]:
         "trivy",
         "fs",
         "--config",
-        str(SECURITY / "trivy.yaml"),
+        str(SECURITY / "trivy" / "trivy.yaml"),
         "--scanners",
         "secret" if profile == "secrets" else "vuln",
     ]
@@ -179,12 +205,21 @@ def scan_trivy(profile: str, directory: Path) -> list[dict]:
     if profile == "secrets":
         command += [
             "--secret-config",
-            str(SECURITY / "trivy-secret.yaml"),
+            str(
+                SECURITY
+                / "trivy"
+                / "trivy-secret.yaml"
+            ),
         ]
     else:
-        command += ["--include-dev-deps", "--list-all-pkgs"]
+        command += [
+            "--include-dev-deps",
+            "--list-all-pkgs",
+        ]
 
-    report = json.loads(run(command + ["."], cwd=directory))
+    report = json.loads(
+        run(command + ["."], cwd=directory)
+    )
     results = report.get("Results") or []
 
     if profile == "dependencies":
@@ -208,7 +243,10 @@ def scan_trivy(profile: str, directory: Path) -> list[dict]:
     findings = []
 
     for item in results:
-        path = relative_path(item["Target"], directory)
+        path = relative_path(
+            item["Target"],
+            directory,
+        )
 
         for secret in item.get("Secrets") or []:
             findings.append(
@@ -221,7 +259,9 @@ def scan_trivy(profile: str, directory: Path) -> list[dict]:
                 )
             )
 
-        for vulnerability in item.get("Vulnerabilities") or []:
+        for vulnerability in (
+            item.get("Vulnerabilities") or []
+        ):
             findings.append(
                 finding(
                     profile,
@@ -241,28 +281,53 @@ def scan_semgrep(
     profile: str,
     directory: Path,
     names: list[str],
+    policy: dict,
 ) -> list[dict]:
-    """Run selected rules and reject reported errors or missing coverage."""
-    rule_directory = SECURITY / "semgrep" / profile
+    """Run selected rules and reject errors or missing expected coverage."""
+    semgrep = SECURITY / "semgrep"
+    manifest = tomllib.loads(
+        (semgrep / "rules.toml").read_text(
+            encoding="utf-8"
+        )
+    )
+    sources = manifest["profiles"][profile]
 
-    for source_path in RULE_FILES[profile]:
-        target = rule_directory / Path(source_path).name
+    if not isinstance(sources, list) or not sources:
+        raise ValueError(
+            "A Semgrep profile must select rule sources."
+        )
+
+    rule_directory = semgrep / "rules" / profile
+
+    for source_path in sources:
+        target = (
+            rule_directory
+            / Path(source_path).name
+        )
 
         if not target.is_file():
             raise RuntimeError(
                 "Download and commit the selected Semgrep rules."
             )
 
-    # Override default exclusions of test paths in the temporary snapshot.
-    (directory / ".semgrepignore").write_text("", encoding="utf-8")
+    # Override default exclusions of test paths in the snapshot.
+    (directory / ".semgrepignore").write_text(
+        "",
+        encoding="utf-8",
+    )
 
-    version = POLICY["tools"]["semgrep"]
-    print(f"Semgrep {version}: {profile}", flush=True)
+    version = policy["tools"]["semgrep"]
+    print(
+        f"Semgrep {version}: {profile}",
+        flush=True,
+    )
 
     command = [
         "uv",
         "tool",
         "run",
+        "--python",
+        "3.12",
         "--from",
         f"semgrep=={version}",
         "semgrep",
@@ -279,25 +344,30 @@ def scan_semgrep(
         str(rule_directory),
         ".",
     ]
-    report = json.loads(run(command, cwd=directory))
+    report = json.loads(
+        run(command, cwd=directory)
+    )
 
     if report.get("errors"):
         kinds = [
             str(item.get("type", "unknown"))
             for item in report["errors"]
         ]
-        raise RuntimeError(f"Semgrep reported scan errors: {kinds}")
+        raise RuntimeError(
+            f"Semgrep reported scan errors: {kinds}"
+        )
 
     scanned = {
         relative_path(path, directory)
-        for path in report.get("paths", {}).get("scanned", [])
+        for path in report.get(
+            "paths", {}
+        ).get("scanned", [])
     }
     expected = {
         name
         for name in names
         if (directory / name).read_bytes().strip()
     }
-
     missing = expected - scanned
 
     if missing:
@@ -309,7 +379,10 @@ def scan_semgrep(
         finding(
             profile,
             item["check_id"],
-            relative_path(item["path"], directory),
+            relative_path(
+                item["path"],
+                directory,
+            ),
             item["start"]["line"],
             item["extra"]["severity"],
         )
@@ -319,7 +392,9 @@ def scan_semgrep(
 
 def main() -> int:
     """Select indexed inputs, execute one profile, and apply its policy."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__
+    )
     parser.add_argument(
         "profile",
         choices=[
@@ -331,9 +406,21 @@ def main() -> int:
             "precommit-version",
         ],
     )
-    parser.add_argument("--all", action="store_true")
-    parser.add_argument("files", nargs="*")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+    )
+    parser.add_argument(
+        "files",
+        nargs="*",
+    )
     args = parser.parse_args()
+
+    policy = tomllib.loads(
+        (SECURITY / "tools.toml").read_text(
+            encoding="utf-8"
+        )
+    )
 
     if args.profile.endswith("-version"):
         key = (
@@ -341,7 +428,7 @@ def main() -> int:
             if args.profile == "trivy-version"
             else "pre_commit"
         )
-        print(POLICY["tools"][key])
+        print(policy["tools"][key])
         return 0
 
     exceptions = load_exceptions()
@@ -351,11 +438,19 @@ def main() -> int:
         names = sorted(entries)
     else:
         if not args.files:
-            raise ValueError("Supply filenames or use --all.")
-        names = sorted(set(args.files) & entries.keys())
+            raise ValueError(
+                "Supply filenames or use --all."
+            )
+
+        names = sorted(
+            set(args.files) & entries.keys()
+        )
 
     if args.profile == "dependencies":
-        required = {"pyproject.toml", "uv.lock"}
+        required = {
+            "pyproject.toml",
+            "uv.lock",
+        }
 
         if not required <= entries.keys():
             raise RuntimeError(
@@ -369,13 +464,21 @@ def main() -> int:
             name.startswith(".github/security/")
             for name in names
         )
-        candidates = entries if policy_changed else names
+        candidates = (
+            entries
+            if policy_changed
+            else names
+        )
         names = sorted(
-            name for name in candidates if name.endswith(".py")
+            name
+            for name in candidates
+            if name.endswith(".py")
         )
 
     if not names:
-        print("No regular indexed files apply to this check.")
+        print(
+            "No regular indexed files apply to this check."
+        )
         return 0
 
     print(
@@ -383,17 +486,31 @@ def main() -> int:
         flush=True,
     )
 
-    with TemporaryDirectory(prefix="sr-security-") as temporary:
+    with TemporaryDirectory(
+        prefix="sr-security-"
+    ) as temporary:
         directory = Path(temporary)
-        write_snapshot(directory, names, entries)
+        write_snapshot(
+            directory,
+            names,
+            entries,
+        )
 
-        if args.profile in {"secrets", "dependencies"}:
-            findings = scan_trivy(args.profile, directory)
+        if args.profile in {
+            "secrets",
+            "dependencies",
+        }:
+            findings = scan_trivy(
+                args.profile,
+                directory,
+                policy,
+            )
         else:
             findings = scan_semgrep(
                 args.profile,
                 directory,
                 names,
+                policy,
             )
 
     blocked = False
@@ -409,7 +526,10 @@ def main() -> int:
 
         print(
             ("EXEMPT " if exempt else "FINDING ")
-            + json.dumps(item, ensure_ascii=True)
+            + json.dumps(
+                item,
+                ensure_ascii=True,
+            )
         )
 
         if exempt or args.profile == "audit":
@@ -419,11 +539,15 @@ def main() -> int:
             blocked = True
         elif (
             item["severity"]
-            in POLICY["dependencies"]["blocking_severities"]
+            in policy["dependencies"][
+                "blocking_severities"
+            ]
         ):
             blocked = True
 
-    print(f"{len(findings)} findings; blocked={blocked}.")
+    print(
+        f"{len(findings)} findings; blocked={blocked}."
+    )
     return 1 if blocked else 0
 
 
