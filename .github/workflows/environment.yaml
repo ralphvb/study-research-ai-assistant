@@ -40,3 +40,6 @@ jobs:
           uv --version
           uv run --locked python --version
           uv run --locked python -c "import sys; print(sys.executable)"
+
+      - name: Run unit tests
+        run: uv run --locked python -m pytest tests/unit -q
