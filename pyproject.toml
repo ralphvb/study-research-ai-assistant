@@ -1,11 +1,11 @@
 [project]
 name = "study-research-ai-assistant"
-version="0.1.0"
+version = "0.1.0"
 
 # Keep development machines on the supported Python 3.12 series.
-requires-python=">=3.12,<3.13"
+requires-python = ">=3.12,<3.13"
 
-dependencies=[
+dependencies = [
     "openai>=3.58.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",

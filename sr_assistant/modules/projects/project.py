@@ -1,4 +1,4 @@
-"""Represent an academic project and it local invariants."""
+"""Represent an academic project and its local invariants."""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -7,20 +7,21 @@ from uuid import UUID
 @dataclass(frozen=True, kw_only=True)
 class Project:
     """Hold project data after academic-purpose verification."""
+
     project_id: UUID
     name: str
     academic_purpose: str
     origin_project_ref: UUID | None = None
-    last_saved_activity_uuid: UUID | None = None
+    last_saved_activity_id: UUID | None = None
 
-    def __pos_init__(self) -> None:
+    def __post_init__(self) -> None:
         """Validate identifiers and normalize required text."""
         if not isinstance(self.project_id, UUID):
-            raise TypeError("Project ID must be a UUID.")
+            raise TypeError("project_id must be a UUID.")
 
         for field_name in (
             "origin_project_ref",
-            "last_saved_activity_uuid"
+            "last_saved_activity_id",
         ):
             value = getattr(self, field_name)
 
@@ -36,11 +37,10 @@ class Project:
             normalized_value = value.strip()
 
             if not normalized_value:
-                raise ValueError(f"{field_name} must be not blank.")
+                raise ValueError(f"{field_name} must not be blank.")
 
             object.__setattr__(
                 self,
                 field_name,
-                normalized_value
+                normalized_value,
             )
-            

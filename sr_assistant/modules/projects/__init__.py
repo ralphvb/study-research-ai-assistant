@@ -1,1 +1,1 @@
-"""Provide project models academic project operations."""
+"""Provide project models and academic project operations."""
