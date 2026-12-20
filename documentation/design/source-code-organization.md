@@ -224,6 +224,51 @@ the corresponding test area when their execution method is defined.
 Search and generation provider files are selected during their implementation
 increments.
 
+### 2.1 Repository automation and development support
+
+The application organization above is complemented by repository
+automation and development-support files.
+
+These files belong to construction and verification.
+They are separate from the `sr_assistant` application package.
+
+| Location | Responsibility |
+| --- | --- |
+| `.github/workflows/ci.yml` | Coordinate CI activation and verification workflows. |
+| `.github/workflows/environment.yml` | Verify Python and dependency preparation. |
+| `.github/workflows/documentation.yml` | Check Markdown and internal links. |
+| `.github/workflows/trivy.yml` | Coordinate secret and dependency checks. |
+| `.github/workflows/semgrep.yml` | Coordinate blocking and audit code checks. |
+| `.github/security/tools.toml` | Record scanner versions and dependency thresholds. |
+| `.github/security/trivy.yaml` | Configure general Trivy output. |
+| `.github/security/trivy-secret.yaml` | Configure secret-scanning path policy. |
+| `.github/security/exceptions.json` | Record exact, reviewed, expiring exceptions. |
+| `.github/security/semgrep/` | Retain selected rule sources and their license. |
+| `.github/security/fetch_semgrep_rules.py` | Obtain the selected rule revision. |
+| `.github/security/security.py` | Prepare indexed snapshots and apply scanner policies. |
+| `.github/security/install_trivy.sh` | Install the selected native scanner. |
+| `.pre-commit-config.yaml` | Select local commit-time checks. |
+| `.markdownlint.jsonc` | Configure Markdown rules. |
+| `.lychee.toml` | Configure local-link checks. |
+
+The `.github/security/` location is a repository convention.
+Its scripts support both local hooks and GitHub Actions.
+
+They are standalone development scripts, not additional application
+packages or functional modules.
+
+Application models, services, contracts, providers, storage, and UI do not
+import these scripts or depend on the scanners.
+
+Running the assistant does not require scanner installation.
+Changing a scanner does not require changing academic operations.
+
+Reusable workflows reside directly in `.github/workflows/`.
+Supporting scripts and policy files reside outside that directory.
+
+This addition records construction and verification support while
+preserving architecture version 1.0.
+
 ## 3. Entry point and composition
 
 | File | Responsibility |
