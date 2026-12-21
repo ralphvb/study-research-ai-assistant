@@ -55,6 +55,8 @@ study-research-ai-assistant/
 │   ├── modules/
 │   │   ├── projects/
 │   │   │   ├── project.py
+│   │   │   ├── project_creation_request.py
+│   │   │   ├── purpose_evaluation.py
 │   │   │   ├── services.py
 │   │   │   ├── contracts.py
 │   │   │   └── adapters/

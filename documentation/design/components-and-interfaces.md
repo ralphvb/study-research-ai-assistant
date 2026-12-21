@@ -230,6 +230,39 @@ outcome require joint confirmation.
 The attachment path requires a defined coordination mechanism for staged
 records and files.
 
+The first implementation increment for creation without an initial attachment
+uses `ProjectCreationRequest`, owned by `projects`.
+
+It retains a request UUID, the proposed project name and purpose, an optional
+purpose evaluation, and the completed project's UUID when available.
+
+Its status is derived from those values.
+
+| Recorded data | Status |
+| --- | --- |
+| No purpose evaluation | `pending_evaluation` |
+| Unclear purpose | `awaiting_clarification` |
+| Out-of-scope purpose | `rejected` |
+| Academic purpose without a completed project | `ready_to_save` |
+| Academic purpose with a completed project reference | `created` |
+
+An evaluation applies to the complete proposed purpose stored with it.
+A revised purpose requires clearing or replacing that evaluation.
+Technical evaluation failures leave verification pending; they do not
+constitute academic rejection.
+
+The request identity is retained across retries.
+The project reference records a completed creation outcome.
+The persistence contract must confirm that outcome and the corresponding
+project together.
+
+These model invariants describe valid request data.
+Durable recovery, allowed transitions, and duplicate prevention are
+implemented through the application service and persistence contracts.
+
+Creation with an initial attachment requires additional admission and
+coordination behavior before an academic evaluation permits saving.
+
 ### 3.2 Relevance evaluation
 
 The `source_documents` service coordinates UC-02 and the admission portion
