@@ -182,44 +182,18 @@ study-research-ai-assistant/
 │           └── preview.py
 │
 └── tests/
-    ├── unit/
-    │   ├── modules/
-    │   │   ├── projects/
-    │   │   │   ├── test_project.py
-    │   │   │   └── test_services.py
-    │   │   ├── source_documents/
-    │   │   ├── conversations/
-    │   │   ├── activities/
-    │   │   ├── work_results/
-    │   │   ├── working_documents/
-    │   │   ├── research/
-    │   │   └── project_transfer/
-    │   └── providers/
-    │       └── llm/
-    │           └── test_factory.py
-    └── integration/
-        ├── modules/
-        │   ├── projects/
-        │   │   └── test_sqlite_repository.py
-        │   ├── source_documents/
-        │   ├── conversations/
-        │   ├── activities/
-        │   ├── work_results/
-        │   ├── working_documents/
-        │   ├── research/
-        │   └── project_transfer/
-        └── storage/
-            └── database/
-                ├── test_connection.py
-                └── test_migrations.py
 ```
 
-Each Python package contains an `__init__.py`.
+Each Python package under `sr_assistant/` contains an `__init__.py`.
 The tree shows the main initializer explicitly for readability.
 
-Test files beyond the first increment are introduced with their implemented
-responsibilities. UI checks and additional provider checks are placed under
-the corresponding test area when their execution method is defined.
+The `tests/` directory follows the path mappings in
+[Test organization](#10-test-organization). Its directories use pytest
+collection with `importlib` and do not require `__init__.py` files.
+
+Test files and directories are introduced with the responsibilities they
+verify. UI and provider checks follow the same organization when their
+execution scope is defined.
 
 Search and generation provider files are selected during their implementation
 increments.
@@ -260,7 +234,7 @@ They are separate from the `sr_assistant` application package.
 | Location | Responsibility |
 | --- | --- |
 | `.github/workflows/ci.yaml` | Coordinate CI activation and verification workflows. |
-| `.github/workflows/environment.yaml` | Verify Python and dependency preparation. |
+| `.github/workflows/environment.yaml` | Verify Python and dependency preparation and execute unit tests. |
 | `.github/workflows/documentation.yaml` | Check Markdown and internal links. |
 | `.github/workflows/trivy.yaml` | Coordinate secret and dependency checks. |
 | `.github/workflows/semgrep.yaml` | Coordinate blocking and audit code checks. |
@@ -533,16 +507,53 @@ coordination problems.
 
 ## 10. Test organization
 
-Unit tests examine model invariants and service decisions using controlled
-collaborators.
+Tests are grouped first by verification level under `tests/unit/` or
+`tests/integration/`.
 
-Integration tests examine actual persistence, file coordination,
-provider translation, and other technical guarantees.
+Within each level, tests of an individual component mirror its path relative
+to `sr_assistant/`. The test filename adds the `test_` prefix to the
+component's module name.
 
-Test filenames identify the responsibility being examined.
+The following mappings illustrate the convention. Paths under `tests/`
+include the verification level.
 
-Shared preparation is introduced in the nearest suitable `conftest.py`
-when needed.
+| Component path under `sr_assistant/` | Test path under `tests/` |
+| --- | --- |
+| `modules/projects/project.py` | `unit/modules/projects/test_project.py` |
+| `modules/projects/purpose_evaluation.py` | `unit/modules/projects/test_purpose_evaluation.py` |
+| `modules/projects/adapters/llm/purpose_evaluator.py` | `unit/modules/projects/adapters/llm/test_purpose_evaluator.py` |
+| `providers/llm/ollama/settings.py` | `unit/providers/llm/ollama/test_settings.py` |
+| `modules/projects/services.py` | `unit/modules/projects/test_services.py` |
+| `providers/llm/factory.py` | `unit/providers/llm/test_factory.py` |
+| `modules/projects/adapters/sqlite/repository.py` | `integration/modules/projects/adapters/sqlite/test_repository.py` |
+| `storage/database/connection.py` | `integration/storage/database/test_connection.py` |
+| `storage/database/migration_runner.py` | `integration/storage/database/test_migration_runner.py` |
+
+These mappings include planned components and checks. Files are introduced
+with their implementation increments.
+
+Unit tests examine invariants, configuration rules, and isolated component
+behavior with controlled inputs and collaborators. The purpose adapter can
+be examined with a stub client at this level.
+
+Integration tests examine concrete combinations and their guarantees,
+including persistence, file coordination, and provider integration.
+Classification follows the boundaries and guarantees exercised.
+
+Tests spanning several components use a scenario-oriented filename within
+the scope of the module coordinating the operation. They do not require a
+one-to-one correspondence with a production file.
+
+Test directories use pytest's `importlib` import mode. This permits repeated
+filenames such as `test_settings.py` in different provider directories
+without requiring `__init__.py` files for collection.
+
+Tests import application components through `sr_assistant`. Shared fixtures
+are introduced in the nearest suitable `conftest.py`; test modules do not
+import one another.
+
+Directories and test files are created when they provide an actual check.
+An empty test file is not required for every production module.
 
 The [verification strategy](verification-strategy.md) defines test execution,
 scenario scope, and evidence reporting.

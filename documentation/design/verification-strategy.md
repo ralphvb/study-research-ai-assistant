@@ -44,8 +44,12 @@ Each conclusion is limited to the conditions and scope actually examined.
 
 ### 2.1 Unit tests
 
-Unit tests exercise model invariants and application decisions with controlled
-inputs and collaborators.
+Unit tests exercise model invariants, configuration rules, application
+decisions, and isolated component behavior with controlled inputs and
+collaborators.
+
+Purpose-adapter checks with a stub client belong at this level. Integration
+checks examine concrete combinations and their promised guarantees.
 
 | Example | Observation |
 | --- | --- |
@@ -122,52 +126,66 @@ navigation.
 
 Pytest is the selected test framework.
 
-Tests reside under `tests/unit/` and `tests/integration/`, following the
-responsibilities they examine.
+Tests reside under `tests/unit/` and `tests/integration/`. Within each level,
+component tests mirror the component path relative to `sr_assistant/` and
+use the `test_` filename prefix.
 
-A first project increment can contain these files.
+The [test-organization convention](source-code-organization.md#10-test-organization)
+defines component mappings and placement of scenarios spanning several
+components.
 
-```text
-tests/
-├── unit/
-│   └── modules/
-│       └── projects/
-│           ├── test_project.py
-│           └── test_services.py
-└── integration/
-    └── modules/
-        └── projects/
-            └── test_sqlite_repository.py
-```
+Examples include the following current and planned checks.
 
-UI and provider checks are placed in their corresponding test areas as
-their implementation and execution method are defined.
+| Verification scope | Test location |
+| --- | --- |
+| Project model invariants. | `tests/unit/modules/projects/test_project.py` |
+| Purpose-assessment model invariants. | `tests/unit/modules/projects/test_purpose_evaluation.py` |
+| Purpose adapter with a stub client. | `tests/unit/modules/projects/adapters/llm/test_purpose_evaluator.py` |
+| Ollama configuration with controlled inputs. | `tests/unit/providers/llm/ollama/test_settings.py` |
+| Planned SQLite repository integration. | `tests/integration/modules/projects/adapters/sqlite/test_repository.py` |
 
-Shared preparation is introduced in the nearest suitable `conftest.py`
-when needed.
+The verification level follows the boundaries and guarantees exercised.
+An adapter's directory does not determine the test level by itself.
 
-Add pytest to the development environment through uv.
+Test files and directories are introduced when their checks are implemented.
+UI and provider checks follow the same convention.
+
+Pytest uses `importlib` mode so that different directories can contain
+modules with the same filename, such as `test_settings.py`.
+Test directories do not require `__init__.py` files for collection.
+
+Tests import production components through `sr_assistant`.
+Shared fixtures belong in the nearest suitable `conftest.py`.
+Test modules do not import one another.
+
+Pytest is included in the development dependency group. Prepare an existing
+checkout from the repository root.
 
 ```bash
-uv add --dev pytest
+uv sync --locked
 ```
 
-Configure discovery in `pyproject.toml`.
+Configure discovery and imports in `pyproject.toml`.
 
 ```toml
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
 ```
 
-Run commands from the repository root.
+Run unit tests from the repository root.
 
 ```bash
 uv run --locked python -m pytest tests/unit
 ```
 
+When integration tests are implemented, run them separately with:
+
 ```bash
 uv run --locked python -m pytest tests/integration
 ```
+
+Run all implemented tests with:
 
 ```bash
 uv run --locked python -m pytest
@@ -197,7 +215,7 @@ targeting `main`.
 
 | Workflow | Scope |
 | --- | --- |
-| `environment.yaml` | Python installation, locked dependency synchronization, and runtime reporting. |
+| `environment.yaml` | Python installation, locked dependency synchronization, runtime reporting, and unit tests. |
 | `documentation.yaml` | Markdown formatting and internal links. |
 | `trivy.yaml` | Secrets and dependency vulnerabilities. |
 | `semgrep.yaml` | Blocking and audit Python rules. |
@@ -238,8 +256,16 @@ Passing these checks establishes their observed scope.
 Application correctness, semantic consistency, and Mermaid rendering
 require separate verification.
 
-Unit and integration test automation remain pending until their
-implementation and execution scope are incorporated into this branch.
+The environment workflow executes the implemented unit tests with:
+
+```bash
+uv run --locked python -m pytest tests/unit -q
+```
+
+This command uses the discovery and import settings in `pyproject.toml`.
+Integration-test automation is introduced with its implemented checks and
+execution scope. Workflow configuration and a confirmed successful Actions
+run provide separate evidence.
 
 ### 3.2 Security checks and local hooks
 
