@@ -5,13 +5,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from llm.chat import ChatClient, ChatMessage
-from llm.errors import LLMError
 from sr_assistant.modules.projects.contracts import PurposeEvaluationError
 from sr_assistant.modules.projects.purpose_evaluation import (
     PurposeEvaluation,
     PurposeStatus,
 )
+from sr_assistant.providers.llm.client import ChatClient, ChatMessage
+from sr_assistant.providers.llm.errors import LLMError
 
 PURPOSE_RULES = (
     "Assess the stated objective for academic study or research, including "

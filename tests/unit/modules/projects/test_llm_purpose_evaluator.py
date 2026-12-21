@@ -5,13 +5,13 @@ from collections.abc import Sequence
 
 import pytest
 
-from llm import errors
-from llm.chat import ChatMessage, ChatResponse
 from sr_assistant.modules.projects.adapters.llm.purpose_evaluator import (
     LLMPurposeEvaluator,
 )
 from sr_assistant.modules.projects.contracts import PurposeEvaluationError
 from sr_assistant.modules.projects.purpose_evaluation import PurposeStatus
+from sr_assistant.providers.llm import errors
+from sr_assistant.providers.llm.client import ChatMessage, ChatResponse
 
 
 class StubClient:
@@ -45,7 +45,9 @@ class StubClient:
 @pytest.mark.parametrize("status", list(PurposeStatus))
 def test_translates_supported_assessments(status: PurposeStatus) -> None:
     """Convert every supported provider status into the application enum."""
-    client = StubClient(json.dumps({"status": status.value, "reason": " Details. "}))
+    client = StubClient(
+        json.dumps({"status": status.value, "reason": " Details."})
+    )
 
     result = LLMPurposeEvaluator(client).evaluate("Compare two theories.")
 
@@ -55,12 +57,18 @@ def test_translates_supported_assessments(status: PurposeStatus) -> None:
 
 def test_sends_instructions_and_normalized_purpose() -> None:
     """Send one request with system instructions and a separate JSON purpose."""
-    client = StubClient('{"status":"academic","reason":"A learning objective."}')
+    client = StubClient(
+        '{"status":"academic","reason":"A learning objective."}'
+    )
 
-    LLMPurposeEvaluator(client).evaluate("  Comparar teorías organizacionales. \n")
+    LLMPurposeEvaluator(client).evaluate(
+        "  Comparar teorías organizacionales. \n"
+    )
 
     assert len(client.calls) == 1
+
     messages = client.calls[0]
+
     assert [message.role for message in messages] == ["system", "user"]
     assert messages[0].content.strip()
     assert json.loads(messages[1].content) == {
@@ -85,8 +93,13 @@ def test_sends_instructions_and_normalized_purpose() -> None:
 )
 def test_reports_invalid_provider_responses(content: str) -> None:
     """Report malformed or incompatible responses as evaluation failures."""
-    with pytest.raises(PurposeEvaluationError, match="invalid purpose assessment"):
-        LLMPurposeEvaluator(StubClient(content)).evaluate("Compare two theories.")
+    client = StubClient(content)
+
+    with pytest.raises(
+        PurposeEvaluationError,
+        match="invalid purpose assessment",
+    ):
+        LLMPurposeEvaluator(client).evaluate("Compare two theories.")
 
 
 @pytest.mark.parametrize(
@@ -98,18 +111,23 @@ def test_reports_invalid_provider_responses(content: str) -> None:
         errors.ResponseError,
     ],
 )
-def test_translates_provider_errors(error_type: type[errors.LLMError]) -> None:
+def test_translates_provider_errors(
+    error_type: type[errors.LLMError],
+) -> None:
     """Expose provider failures through the application exception contract."""
     original = error_type("Provider failure.")
+    client = StubClient(error=original)
 
     with pytest.raises(PurposeEvaluationError) as caught:
-        LLMPurposeEvaluator(StubClient(error=original)).evaluate("Study a theory.")
+        LLMPurposeEvaluator(client).evaluate("Study a theory.")
 
     assert caught.value.__cause__ is original
 
 
 @pytest.mark.parametrize("purpose", ["", "   ", "\n\t"])
-def test_rejects_blank_purpose_before_calling_client(purpose: str) -> None:
+def test_rejects_blank_purpose_before_calling_client(
+    purpose: str,
+) -> None:
     """Prevent model requests when the supplied purpose is blank."""
     client = StubClient()
 
@@ -132,7 +150,7 @@ def test_rejects_non_string_purpose(purpose: object) -> None:
 
 def test_preserves_unexpected_programming_errors() -> None:
     """Allow unexpected client defects to surface for diagnosis."""
+    client = StubClient(error=RuntimeError("Unexpected defect"))
+
     with pytest.raises(RuntimeError, match="Unexpected defect"):
-        LLMPurposeEvaluator(
-            StubClient(error=RuntimeError("Unexpected defect"))
-        ).evaluate("Study a theory.")
+        LLMPurposeEvaluator(client).evaluate("Study a theory.")
